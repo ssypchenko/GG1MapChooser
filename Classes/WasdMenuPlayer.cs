@@ -34,8 +34,6 @@ public class WasdMenuPlayer
     string strBack = "Back";
     string bottomMenuLine = "";
     string bottomSubMenuLine = "";
-    private string displayedHtml = "";
-    private DateTime nextHtmlRefresh;
     private readonly int MoveType;
     public bool ActiveMenu
     {
@@ -67,8 +65,9 @@ public class WasdMenuPlayer
         if (menu == null)
         {
             CurrentChoice = null;
+            if (CenterHtml.Length != 0 && player is { IsValid: true } controller)
+                controller.PrintToCenterHtml(" ");
             CenterHtml = "";
-            PresentCenterHtml(DateTime.UtcNow);
             if (MainMenu != null && MainMenu.FreezePlayer && player != null)
             {
                 player.UnFreeze();
@@ -98,16 +97,10 @@ public class WasdMenuPlayer
         _plugin.KeyboardMenusChanged();
     }
 
-    internal void PresentCenterHtml(DateTime now)
+    internal void PresentCenterHtml()
     {
-        if (player is not { IsValid: true } controller)
-            return;
-        if (CenterHtml == displayedHtml && (CenterHtml.Length == 0 || now < nextHtmlRefresh))
-            return;
-
-        controller.PrintToCenterHtml(CenterHtml.Length == 0 ? " " : CenterHtml, 2);
-        displayedHtml = CenterHtml;
-        nextHtmlRefresh = now.AddSeconds(1);
+        if (CenterHtml.Length != 0 && player is { IsValid: true } controller)
+            controller.PrintToCenterHtml(CenterHtml);
     }
 
     public void OpenSubMenu(IWasdMenu? menu)

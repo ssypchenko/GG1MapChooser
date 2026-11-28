@@ -4828,7 +4828,7 @@ public class WASDMenu
                 if (ReadButton(controller.Slot, current, now, out var repeat))
                     HandleButton(player, current, repeat);
                 player.Buttons = current;
-                player.PresentCenterHtml(now);
+                player.PresentCenterHtml();
             }
 
             foreach (var player in _plugin.Panorama.KeyboardPlayers.ToArray())
