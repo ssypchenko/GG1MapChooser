@@ -44,7 +44,6 @@ dist/map-previews/
 │       ├── layout/custom_game/admin_template.xml
 │       ├── layout/custom_game/map_votes_template.xml
 │       ├── styles/custom_game/admin_template.css
-│       ├── styles/custom_game/ggmc_panorama.css
 │       ├── styles/custom_game/map_votes_template.css
 │       └── images/mapPreviews/
 │           ├── manualy/
@@ -55,7 +54,7 @@ dist/map-previews/
 └── workshop-previews.json  (для fetch_ftp и fetch_workshop)
 ```
 
-- `Panorama/panorama/` содержит исходники для существующего аддона. Имена файлов превью совпадают с ключами карт. В CSS уже есть ссылки на подготовленные изображения.
+- `Panorama/panorama/` содержит исходники для существующего аддона. Каждый шаблон XML подключает свой одноимённый CSS. Имена файлов превью совпадают с ключами карт. Ссылки на подготовленные изображения добавляются в `map_votes_template.css`.
 - `GG1MapPreviews.json` сопоставляет ключ карты с клиентским путём `s2r://panorama/…`. Для карт без изображения указывается общая заглушка. Она также используется в игре для неизвестных карт и при отсутствующем или повреждённом JSON.
 - `workshop-previews.json` содержит диагностические данные о поиске, включая найденные пути и статусы. Для аддона достаточно папки `panorama/`.
 - `make pack MAPS=path/to/maps ZIP=path/to/new.zip` создаёт ZIP с исходниками Panorama и таблицей превью из локальной папки карт.

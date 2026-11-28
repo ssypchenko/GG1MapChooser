@@ -81,9 +81,10 @@ closes it or three seconds after the vote ends. Set `ShowMapThumbnails` to
 | `ggmc-row-N-preview` | Map template image panel. `shown` and the generated `preview-*` class select the image. |
 | `ggmc-prev`, `ggmc-next`, `ggmc-back`, `ggmc-close` | Navigation buttons use `shown` when available. The back and close labels bind `{s:value}` under IDs `ggmc-back-label` and `ggmc-close-label`. |
 
-Use `admin_template` or `map_votes_template` as the template name. A custom
-menu XML under `panorama/layout/` can supply its own styles while retaining
-the standard menu IDs it uses. Use stable application keys for selections.
+Use `admin_template` or `map_votes_template` as the template name. Each
+built-in XML includes only its matching stylesheet, which contains the
+complete styling for that menu. A custom menu XML under `panorama/layout/`
+can supply its own styles while retaining the standard menu IDs it uses. Use stable application keys for selections.
 For the map template, the prep script produces the optional CSS preview
 classes from map texture URIs. Display text is localised by the calling
 plugin per player. Refresh a definition after changing its dynamic data,

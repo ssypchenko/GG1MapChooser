@@ -1,6 +1,5 @@
 <root>
     <styles>
-        <include src="file://{resources}/styles/custom_game/ggmc_panorama.css" />
         <include src="file://{resources}/styles/custom_game/admin_template.css" />
     </styles>
     <Panel class="ggmc-screen" hittest="false">
