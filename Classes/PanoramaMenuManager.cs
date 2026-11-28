@@ -605,11 +605,11 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
                     ? $"[{cfg.Exit}] {local["menu.exit"]}"
                     : $"[{cfg.ScrollUp}/{cfg.ScrollDown}] {local["menu.move"]}   " +
                         $"[{cfg.Choose}] {local["menu.select"]}   " +
-                        (view.Parents.Count == 0 ? "" : $"[{cfg.Back}] {local["menu.back"]}   ") +
+                        (view.Parents.Count == 0 ? "" : $"[{cfg.Back}] {local["menu.go_back"]}   ") +
                         $"[{cfg.Exit}] {local["menu.exit"]}"
                 : "");
             Text("ggmc-close-label", local["menu.exit"]);
-            Text("ggmc-back-label", local["menu.back"]);
+            Text("ggmc-back-label", local["menu.go_back"]);
         }
         Class("ggmc-controls", "shown", view.Keyboard);
         Class(Root, "mouse", view.Mouse);

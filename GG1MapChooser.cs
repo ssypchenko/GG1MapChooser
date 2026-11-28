@@ -1607,7 +1607,8 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                     haveSelectedMaps = true;
                     using (new WithTemporaryCulture(playerController.GetLanguage()))
                     {
-                        MapsMenu.Add(_localizer["stop.line", selectedMapList.Count], action, panorama ? "ggmc.stop" : null);
+                        string label = panorama ? "manual.vote.start" : "stop.line";
+                        MapsMenu.Add(_localizer[label, selectedMapList.Count], action, panorama ? "ggmc.stop" : null);
                     }
                 }
             }
