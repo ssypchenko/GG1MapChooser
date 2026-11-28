@@ -18,7 +18,7 @@ from preview_vpk import MAX_INDEX_BYTES, parse_index
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg")
 MAP_EXTENSIONS = (".vpk", ".bsp")
 MAP_VOTE_STYLE = Path("panorama/styles/custom_game/map_votes_template.css")
-TEXTURES = Path("panorama/images/mapPreviews")
+TEXTURES = Path("panorama/images/custom_game/mappreview")
 PREVIEW_CONFIG = "GG1MapPreviews.json"
 MAP_KEY = re.compile(r"[A-Za-z0-9_-]+\Z")
 DEFAULT_PREVIEW = "default"
@@ -186,7 +186,7 @@ def main():
     parser.add_argument("maps", type=Path, help="server maps or Workshop directory")
     parser.add_argument("--output", "-o", type=Path, help="new ZIP archive path")
     parser.add_argument("--output-dir", type=Path, help="new directory with addon sources and GG1MapPreviews.json")
-    parser.add_argument("--preview-root", type=Path, help="addon mapPreviews directory with optional manualy overrides")
+    parser.add_argument("--preview-root", type=Path, help="addon mappreview directory with optional manualy overrides")
     args = parser.parse_args()
     if not args.maps.is_dir():
         parser.error(f"maps directory not found: {args.maps}")

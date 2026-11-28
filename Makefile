@@ -5,7 +5,7 @@ ENV_FILE ?= .env
 MAP_ARTIFACT ?= workshop-maps.json
 OUT_DIR ?= dist/map-previews
 ZIP ?= ggmc-panorama.zip
-PREVIEWS ?= Panorama/panorama/images/mapPreviews
+PREVIEWS ?= Panorama/panorama/images/custom_game/mappreview
 
 .PHONY: help fetch fetch_ftp fetch_workshop fetch_local pack plugin
 
@@ -15,7 +15,7 @@ help:
 	@echo 'make fetch_workshop MAP_LIST=path/to/GGMCmaps.json'
 	@echo 'make fetch_local MAPS=/path/to/maps'
 	@echo 'make pack MAPS=/path/to/maps [ZIP=ggmc-panorama.zip]'
-	@echo 'Preview commands accept PREVIEWS=/path/to/addon/panorama/images/mapPreviews'
+	@echo 'Preview commands accept PREVIEWS=/path/to/addon/panorama/images/custom_game/mappreview'
 
 plugin:
 	"$(DOTNET)" build GG1MapChooser.csproj -c Release --output "$(PLUGIN_OUT)"

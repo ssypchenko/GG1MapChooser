@@ -25,13 +25,13 @@
 
 ### Порядок поиска превью
 
-По умолчанию скрипты читают `Panorama/panorama/images/mapPreviews/` из репозитория. Чтобы взять изображения из существующего аддона, передай `PREVIEWS="path/to/addon/panorama/images/mapPreviews"` при вызове Make.
+По умолчанию скрипты читают `Panorama/panorama/images/custom_game/mappreview/` из репозитория. Чтобы взять изображения из существующего аддона, передай `PREVIEWS="path/to/addon/panorama/images/custom_game/mappreview"` при вызове Make.
 
-1. `mapPreviews/manualy/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`.
-2. `mapPreviews/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`. Если файла нет, команда пробует свой обычный источник. Сюда же попадут превью, полученные из локальной папки карт, FTP или Workshop.
-3. `mapPreviews/default.vtex` или `mapPreviews/default.png`. Если своей заглушки нет, в комплект попадёт заглушка из репозитория.
+1. `mappreview/manualy/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`.
+2. `mappreview/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`. Если файла нет, команда пробует свой обычный источник. Сюда же попадут превью, полученные из локальной папки карт, FTP или Workshop.
+3. `mappreview/default.vtex` или `mappreview/default.png`. Если своей заглушки нет, в комплект попадёт заглушка из репозитория.
 
-Например, `manualy/gg_giza.jpg` получит путь `s2r://panorama/images/mapPreviews/manualy/gg_giza.vtex`. Скрипт конвертирует PNG и JPG в текстуры Panorama. Для готового исходника `.vtex` сохраняется его содержимое, а одноимённые изображения копируются рядом. Текстура должна ссылаться на корректные пути в аддоне.
+Например, `manualy/gg_giza.jpg` получит путь `s2r://panorama/images/custom_game/mappreview/manualy/gg_giza.vtex`. Скрипт конвертирует PNG и JPG в текстуры Panorama. Для готового исходника `.vtex` сохраняется его содержимое, а одноимённые изображения копируются рядом. Готовый `.vtex` должен ссылаться на изображение по его пути в аддоне.
 
 Порядок разрешается при подготовке ресурсов. После добавления или замены изображения пересобери комплект, скомпилируй аддон и используй новый `GG1MapPreviews.json`.
 
@@ -45,7 +45,7 @@ dist/map-previews/
 │       ├── layout/custom_game/map_votes_template.xml
 │       ├── styles/custom_game/admin_template.css
 │       ├── styles/custom_game/map_votes_template.css
-│       └── images/mapPreviews/
+│       └── images/custom_game/mappreview/
 │           ├── manualy/
 │           ├── default.png
 │           ├── default.vtex

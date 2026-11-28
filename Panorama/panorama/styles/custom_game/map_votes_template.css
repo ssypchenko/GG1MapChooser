@@ -47,7 +47,7 @@
     height: 50px;
     vertical-align: center;
     margin-right: 12px;
-    background-image: url("s2r://panorama/images/mapPreviews/default.vtex");
+    background-image: url("s2r://panorama/images/custom_game/mappreview/default.vtex");
     background-size: cover;
     border-radius: 4px;
 }

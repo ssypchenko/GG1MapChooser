@@ -375,7 +375,7 @@ def main():
     parser.add_argument("--csgo-dir", help="game/csgo as seen by FTP")
     parser.add_argument("--workshop-dir", help="FTP directory with numbered Workshop subdirectories")
     parser.add_argument("--output-dir", type=Path)
-    parser.add_argument("--preview-root", type=Path, help="addon mapPreviews directory with optional manualy overrides")
+    parser.add_argument("--preview-root", type=Path, help="addon mappreview directory with optional manualy overrides")
     parser.add_argument("--artifact", type=Path, help="refresh a JSON map inventory at this path")
     parser.add_argument("--panorama", action="store_true", help="prepare Panorama addon sources in --output-dir (requires Pillow)")
     args = parser.parse_args()

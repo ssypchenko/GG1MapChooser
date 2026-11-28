@@ -6,7 +6,7 @@
         "CDmeInputTexture"
         {
             "m_name" "string" "Source"
-            "m_fileName" "string" "panorama/images/mapPreviews/default.png"
+            "m_fileName" "string" "panorama/images/custom_game/mappreview/default.png"
             "m_colorSpace" "string" "srgb"
             "m_typeString" "string" "2D"
         }

@@ -1044,6 +1044,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 {
                     if (Uri.TryCreate(source, UriKind.Absolute, out var resource) &&
                         resource.Scheme == "s2r" && resource.Host == "panorama" &&
+                        resource.AbsolutePath.StartsWith("/images/custom_game/mappreview/", StringComparison.Ordinal) &&
                         resource.AbsolutePath.EndsWith(".vtex", StringComparison.Ordinal) &&
                         string.IsNullOrEmpty(resource.Query) && string.IsNullOrEmpty(resource.Fragment))
                     {
