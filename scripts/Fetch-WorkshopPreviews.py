@@ -294,8 +294,10 @@ def read_map_list(path):
         if not MAP_KEY.fullmatch(key) or not isinstance(info, dict):
             raise ValueError(f"Invalid map entry: {key!r}")
         display = info.get("display")
-        if not isinstance(display, str) or not display.strip():
-            raise ValueError(f"Map {key!r} requires a non-empty display name")
+        if display is not None and not isinstance(display, str):
+            raise ValueError(f"Map {key!r} has an invalid display name")
+        if display is None or not display.strip():
+            info["display"] = key
         mapid = info.get("mapid")
         if mapid not in (None, "") and (not isinstance(mapid, str) or not re.fullmatch(r"[1-9][0-9]{0,19}", mapid)):
             raise ValueError(f"Map {key!r} has an invalid Workshop ID")

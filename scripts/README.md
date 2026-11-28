@@ -12,12 +12,12 @@
 
 Для FTP скопируй `.env.example` в `.env` и заполни `GGMC_FTP_*`. При пустом пароле скрипт запросит его. Если сервер поддерживает явный FTPS, используй `GGMC_FTP_TLS=1`. Команда читает данные сервера и записывает локальный инвентарь `workshop-maps.json`. Укажи `MAP_ARTIFACT=path/to/file.json`, если нужен другой путь. По умолчанию `.env` и инвентарь игнорируются Git.
 
-Для `fetch_workshop` передай JSON-объект с ключами карт. Поле `display` обязательно, а `mapid` можно опустить.
+Для `fetch_workshop` передай JSON-объект с ключами карт. Если `display` отсутствует или пусто, скрипт использует ключ карты как её название. Поле `mapid` можно опустить.
 
 ```json
 {
   "gg_giza": { "mapid": "3834969460", "display": "Giza" },
-  "de_example": { "display": "Example" }
+  "de_dust2": {}
 }
 ```
 
@@ -29,7 +29,7 @@
 
 1. `mapPreviews/manualy/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`.
 2. `mapPreviews/<ключ карты>.vtex`, затем `.png`, `.jpg` и `.jpeg`. Если файла нет, команда пробует свой обычный источник. Сюда же попадут превью, полученные из локальной папки карт, FTP или Workshop.
-3. `mapPreviews/defatul.vtex` или `mapPreviews/defatul.png`. Если своей заглушки нет, в комплект попадёт заглушка из репозитория.
+3. `mapPreviews/default.vtex` или `mapPreviews/default.png`. Если своей заглушки нет, в комплект попадёт заглушка из репозитория.
 
 Например, `manualy/gg_giza.jpg` получит путь `s2r://panorama/images/mapPreviews/manualy/gg_giza.vtex`. Скрипт конвертирует PNG и JPG в текстуры Panorama. Для готового исходника `.vtex` сохраняется его содержимое, а одноимённые изображения копируются рядом. Текстура должна ссылаться на корректные пути в аддоне.
 
@@ -45,8 +45,8 @@ dist/map-previews/
 │       ├── styles/custom_game/ggmc_map_vote.css
 │       └── images/mapPreviews/
 │           ├── manualy/
-│           ├── defatul.png
-│           ├── defatul.vtex
+│           ├── default.png
+│           ├── default.vtex
 │           └── <map>.png и <map>.vtex
 ├── GG1MapPreviews.json
 └── workshop-previews.json  (для fetch_ftp и fetch_workshop)

@@ -21,7 +21,7 @@ STYLE = Path("panorama/styles/custom_game/ggmc_map_vote.css")
 TEXTURES = Path("panorama/images/mapPreviews")
 PREVIEW_CONFIG = "GG1MapPreviews.json"
 MAP_KEY = re.compile(r"[A-Za-z0-9_-]+\Z")
-DEFAULT_PREVIEW = "defatul"
+DEFAULT_PREVIEW = "default"
 MANUAL_PREVIEWS = "manualy"
 VTEX = '''<!-- dmx encoding keyvalues2_noids 4 format vtex 1 -->
 "CDmeVtex"

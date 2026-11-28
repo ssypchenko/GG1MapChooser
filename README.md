@@ -238,7 +238,7 @@ Panorama uses the existing titles, movement settings, and menu bindings. For nex
 
 Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` next to `GG1MapChooser.json` to map keys from `GGMCmaps.json` to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
 
-When preparing addon resources, put overrides named after the map in `panorama/images/mapPreviews/manualy/`. The scripts check that directory first, then `mapPreviews/`, and use `mapPreviews/defatul.vtex` as the placeholder. Use `PREVIEWS` to point Make at an existing addon's `mapPreviews/` directory. [Preview scripts guide](scripts/README.md)
+When preparing addon resources, put overrides named after the map in `panorama/images/mapPreviews/manualy/`. The scripts check that directory first, then `mapPreviews/`, and use `mapPreviews/default.vtex` as the placeholder. Use `PREVIEWS` to point Make at an existing addon's `mapPreviews/` directory. [Preview scripts guide](scripts/README.md)
 
 <h3>Nomination Cooldown</h3>
 <p>When <code>VoteSettings.RememberNominatedMaps</code> is greater than <code>0</code>, nominated maps from completed votes are added to a recent nomination cooldown list. Maps in this list cannot be nominated again and are shown as disabled entries in nomination menus.</p>
