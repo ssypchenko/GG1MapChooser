@@ -1,0 +1,122 @@
+<div id="panorama-layout-study">
+  <div class="viz-carousel" aria-label="Варианты раскладки Panorama Viewer" data-previous-label="Предыдущий вариант" data-next-label="Следующий вариант">
+    <section data-variant="Квадранты" aria-label="Квадранты"></section>
+    <section data-variant="Код в приоритете" aria-label="Код в приоритете" hidden></section>
+    <section data-variant="Большой предпросмотр" aria-label="Большой предпросмотр" hidden></section>
+  </div>
+  <template id="panorama-preview-sketch">
+    <article class="pv-panel pv-preview">
+      <header>Предпросмотр <span>16:9</span></header>
+      <div class="pv-scene">
+        <div class="pv-menu"><strong>Choose map:</strong><div>de_dust2</div><div>de_inferno</div><div>de_mirage</div><small>[W/S] Move · [E] Select</small></div>
+      </div>
+    </article>
+  </template>
+  <template id="panorama-controls-sketch">
+    <article class="pv-panel pv-settings">
+      <header>Управление <span>Конфиг JSON</span></header>
+      <div class="pv-groups">
+        <div><strong>Сценарий</strong><span>Команда · !nominate</span><span>Шаблон · map_votes</span><span>Пул · default</span></div>
+        <div><strong>Управление</strong><span>Режим · WASD + мышь</span><span>Клавиши · W S E A R</span><span>Миниатюры · вкл.</span></div>
+        <div><strong>Голосование</strong><span>Карт · 5</span><span>Таймер · 25 сек.</span><span>Счётчики · вкл.</span></div>
+        <div><strong>Файлы</strong><span>Импорт конфига и карт</span><span>Скачать конфиг</span></div>
+      </div>
+    </article>
+  </template>
+  <template id="panorama-xml-sketch">
+    <article class="pv-panel pv-xml"><header>XML <span>Скачать</span></header>
+      <pre><code>&lt;root&gt;
+  &lt;Panel id="ggmc-menu"&gt;
+    &lt;Label text="{s:value}" /&gt;
+  &lt;/Panel&gt;
+&lt;/root&gt;</code></pre>
+    </article>
+  </template>
+  <template id="panorama-css-sketch">
+    <article class="pv-panel pv-css"><header>CSS <span>Скачать</span></header>
+      <pre><code>#ggmc-menu {
+    width: 570px;
+    flow-children: down;
+    border-radius: 12px;
+}</code></pre>
+    </article>
+  </template>
+</div>
+<style>
+#panorama-layout-study .pv-shell {
+  --surface: light-dark(#f7f8fb, #10161f);
+  --panel: light-dark(#fff, #1b2431);
+  --line: light-dark(#d5dbe5, #354253);
+  --ink: light-dark(#1a2434, #edf3fc);
+  --soft: light-dark(#415574, #b7c7dc);
+  --code: light-dark(#29496f, #a8c9f8);
+  display: grid; gap: 8px; padding: 12px; min-height: 510px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; font: 14px/1.45 system-ui, sans-serif;
+}
+#panorama-layout-study .pv-shell * { box-sizing: border-box; min-width: 0; }
+#panorama-layout-study .pv-brand { grid-area: brand; align-self: center; font-weight: 600; }
+#panorama-layout-study .pv-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#panorama-layout-study .pv-panel header { display: flex; justify-content: space-between; gap: 5px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 600; }
+#panorama-layout-study .pv-panel header span { color: var(--soft); font-weight: 400; }
+#panorama-layout-study pre { margin: 0; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--code); }
+#panorama-layout-study .pv-preview { grid-area: preview; }
+#panorama-layout-study .pv-settings { grid-area: settings; }
+#panorama-layout-study .pv-xml { grid-area: xml; }
+#panorama-layout-study .pv-css { grid-area: css; }
+#panorama-layout-study .pv-scene {
+  min-height: 154px; aspect-ratio: 16 / 9; display: flex; align-items: center; padding: 0 4%;
+  background: linear-gradient(112deg, #807968 0 24%, transparent 24% 63%, #847b6b 63%),
+    linear-gradient(164deg, #9db7cc 0 35%, #aa9a80 35% 62%, #695e4e 62%);
+}
+#panorama-layout-study .pv-menu { width: min(68%, 220px); background: #152235; color: #edf3fc; border-radius: 6px; padding: 8px; }
+#panorama-layout-study .pv-menu div { background: #25364d; padding: 3px 6px; margin-top: 3px; border-radius: 3px; }
+#panorama-layout-study .pv-menu div:first-of-type { background: #355678; }
+#panorama-layout-study .pv-menu small { display: block; margin-top: 5px; }
+#panorama-layout-study .pv-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+#panorama-layout-study .pv-groups > div { display: grid; gap: 4px; align-content: start; border-left: 2px solid var(--line); padding-left: 8px; overflow-wrap: anywhere; }
+#panorama-layout-study .pv-groups span { color: var(--soft); }
+#panorama-layout-study .pv-quads {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr;
+  grid-template-areas: "brand brand" "preview settings" "xml css";
+}
+#panorama-layout-study .pv-code {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(245px, 1fr); grid-template-rows: auto auto 1fr;
+  grid-template-areas: "brand brand brand" "xml css preview" "xml css settings";
+}
+#panorama-layout-study .pv-large {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(210px, .72fr); grid-template-rows: auto auto 1fr;
+  grid-template-areas: "brand brand brand" "preview preview settings" "xml css settings";
+}
+@media (max-width: 680px) {
+  #panorama-layout-study .pv-code { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "brand brand" "xml css" "preview settings"; }
+  #panorama-layout-study .pv-large { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "brand brand" "preview preview" "settings settings" "xml css"; }
+}
+@media (max-width: 440px) {
+  #panorama-layout-study .pv-shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "preview" "settings" "xml" "css"; }
+  #panorama-layout-study .pv-code { grid-template-areas: "brand" "xml" "css" "preview" "settings"; }
+}
+</style>
+<script>
+{
+  const root = document.getElementById('panorama-layout-study');
+  const layouts = [
+    ['pv-quads', ['preview', 'controls', 'xml', 'css']],
+    ['pv-code', ['xml', 'css', 'preview', 'controls']],
+    ['pv-large', ['preview', 'controls', 'xml', 'css']],
+  ];
+  root.querySelectorAll('[data-variant]').forEach((variant, index) => {
+    const [layout, panels] = layouts[index];
+    const shell = document.createElement('div');
+    shell.classList.add('pv-shell', layout);
+    const brand = document.createElement('header');
+    brand.className = 'pv-brand';
+    brand.textContent = 'Panorama Viewer';
+    shell.append(brand);
+    for (const panel of panels) {
+      shell.append(root.querySelector('#panorama-' + panel + '-sketch').content.cloneNode(true));
+    }
+    variant.append(shell);
+  });
+}
+</script>
