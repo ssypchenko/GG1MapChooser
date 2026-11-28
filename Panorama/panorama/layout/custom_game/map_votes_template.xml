@@ -9,48 +9,48 @@
                 <Label id="ggmc-timer" text="{s:value}" />
             </Panel>
             <Panel class="ggmc-items" hittest="false">
-                <Button id="ggmc-row-0" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-0" class="ggmc-row">
                     <Panel id="ggmc-row-0-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-0-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-0-count" class="ggmc-count" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-row-1" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-1" class="ggmc-row">
                     <Panel id="ggmc-row-1-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-1-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-1-count" class="ggmc-count" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-row-2" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-2" class="ggmc-row">
                     <Panel id="ggmc-row-2-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-2-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-2-count" class="ggmc-count" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-row-3" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-3" class="ggmc-row">
                     <Panel id="ggmc-row-3-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-3-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-3-count" class="ggmc-count" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-row-4" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-4" class="ggmc-row">
                     <Panel id="ggmc-row-4-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-4-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-4-count" class="ggmc-count" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-row-5" class="ggmc-row" hittestchildren="false">
+                <Button id="ggmc-row-5" class="ggmc-row">
                     <Panel id="ggmc-row-5-preview" class="map-preview" hittest="false" />
                     <Label id="ggmc-row-5-name" class="ggmc-name" text="{s:value}" />
                     <Label id="ggmc-row-5-count" class="ggmc-count" text="{s:value}" />
                 </Button>
             </Panel>
             <Panel class="ggmc-footer" hittest="false">
-                <Button id="ggmc-prev" class="ggmc-nav" hittestchildren="false">
+                <Button id="ggmc-prev" class="ggmc-nav">
                     <Label id="ggmc-prev-label" text="‹" />
                 </Button>
-                <Button id="ggmc-next" class="ggmc-nav" hittestchildren="false">
+                <Button id="ggmc-next" class="ggmc-nav">
                     <Label id="ggmc-next-label" text="›" />
                 </Button>
-                <Button id="ggmc-back" class="ggmc-nav" hittestchildren="false">
+                <Button id="ggmc-back" class="ggmc-nav">
                     <Label id="ggmc-back-label" text="{s:value}" />
                 </Button>
-                <Button id="ggmc-close" class="ggmc-nav" hittestchildren="false">
+                <Button id="ggmc-close" class="ggmc-nav">
                     <Label id="ggmc-close-label" text="{s:value}" />
                 </Button>
             </Panel>
