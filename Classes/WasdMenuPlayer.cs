@@ -34,7 +34,6 @@ public class WasdMenuPlayer
     string strBack = "Back";
     string bottomMenuLine = "";
     string bottomSubMenuLine = "";
-    private bool panoramaVisible;
     private string displayedHtml = "";
     private DateTime nextHtmlRefresh;
     private readonly int MoveType;
@@ -65,7 +64,6 @@ public class WasdMenuPlayer
     }
     public void OpenMainMenu(WasdMenu? menu)
     {
-        HidePanorama();
         if (menu == null)
         {
             CurrentChoice = null;
@@ -116,8 +114,6 @@ public class WasdMenuPlayer
     {
         if (menu == null)
         {
-            if (panoramaVisible || MainMenu is PanoramaMenu)
-                VisibleOptions = GetVisibleOptions(MainMenu);
             CurrentChoice = MainMenu?.Options?.First;
             MenuStart = CurrentChoice;
             if (_plugin.Config.MenuSettings.SoundInMenu && player != null)
@@ -141,8 +137,6 @@ public class WasdMenuPlayer
     {
         if (menu == null)
         {
-            if (panoramaVisible || MainMenu is PanoramaMenu)
-                VisibleOptions = GetVisibleOptions(MainMenu);
             CurrentChoice = MainMenu?.Options?.First;
             MenuStart = CurrentChoice;
             UpdateCenterHtml();
@@ -151,7 +145,7 @@ public class WasdMenuPlayer
 
         VisibleOptions = GetVisibleOptions(menu.Value.Parent);
         CurrentChoice = menu;
-        int pageSize = menu.Value.Parent is PanoramaMenu ? VisibleOptions : 5;
+        const int pageSize = 5;
         if (CurrentChoice.Value.Index >= pageSize)
         {
             MenuStart = CurrentChoice;
@@ -278,53 +272,15 @@ public class WasdMenuPlayer
         UpdateCenterHtml();
     }
 
-    internal void RefreshOptions()
-    {
-        if (panoramaVisible && CurrentChoice?.Value.Parent is PanoramaMenu menu)
-        {
-            if (menu.DisplayOptionsCount)
-                _plugin.MapVoteHud.RefreshCounts(this);
-            return;
-        }
+    internal void RefreshOptions() => UpdateCenterHtml();
 
-        UpdateCenterHtml();
-    }
-
-    private static int GetVisibleOptions(IWasdMenu? menu) =>
-        menu is PanoramaMenu ? MapVoteHud.Rows : menu?.Title != "" ? 4 : 5;
-
-    private void HidePanorama()
-    {
-        if (panoramaVisible)
-        {
-            _plugin.MapVoteHud.Hide(this);
-            panoramaVisible = false;
-        }
-    }
+    private static int GetVisibleOptions(IWasdMenu? menu) => menu?.Title != "" ? 4 : 5;
 
     public void UpdateCenterHtml()
     {
         if (CurrentChoice == null || MainMenu == null)
-        {
-            HidePanorama();
             return;
-        }
 
-        if (CurrentChoice.Value.Parent is PanoramaMenu panorama)
-        {
-            var keys = _plugin.Config.MenuSettings;
-            string controls = panorama.Prev == null
-                ? $"[{keys.ScrollUp}/{keys.ScrollDown}] {strMove}   [{keys.Choose}] {strSelect}   [{keys.Exit}] {strExit}"
-                : $"[{keys.Choose}] {strSelect}   [{keys.Back}] {strBack}   [{keys.Exit}] {strExit}";
-            if (_plugin.MapVoteHud.Draw(this, _plugin, panorama, controls))
-            {
-                CenterHtml = "";
-                panoramaVisible = true;
-                return;
-            }
-        }
-
-        HidePanorama();
         StringBuilder builder = new StringBuilder();
         builder.AppendLine("<div>");
         int i = 0;

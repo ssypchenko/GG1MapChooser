@@ -64,8 +64,6 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     public void OnConfigParsed(MCConfig config)
     {
         Config = config;
-        if (!Panorama.Enabled)
-            Panorama.Reset();
         panoramaPreviews = null;
         if (Config.VoteSettings.MapsInVote < 1)
         {
@@ -99,7 +97,6 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     private string mapsFilePath = "";
     private Dictionary<string, Uri>? panoramaPreviews;
 
-    internal MapVoteHud MapVoteHud { get; } = new();
     internal PanoramaMenuManager Panorama { get; }
     internal void KeyboardMenusChanged() => wASDMenu.SyncTick();
 
@@ -109,10 +106,8 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         return _localizer[key];
     }
 
-    private bool AdminPanorama(string? existingMode) => string.Equals(
-        Panorama.Enabled && !string.IsNullOrWhiteSpace(Config.MenuSettings.MapChooserAdminMenu)
-            ? Config.MenuSettings.MapChooserAdminMenu.Trim() : existingMode?.Trim(),
-        "panorama", StringComparison.OrdinalIgnoreCase);
+    private bool UsePanoramaAdminMenu => string.Equals(
+        Config.MenuSettings.MapChooserAdminMenu?.Trim(), "panorama", StringComparison.OrdinalIgnoreCase);
 
     private static bool CanChangeMaps(CCSPlayerController player) =>
         AdminManager.PlayerHasPermissions(player, "@css/changemap");
@@ -296,7 +291,6 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     {
         Panorama.Reset();
         RemoveListener<Listeners.OnCustomHudClicked>(Panorama.Click);
-        MapVoteHud.Remove();
         RemoveListener<Listeners.OnClientDisconnect>(ClosePanoramaOnDisconnect);
         RemoveListener<Listeners.OnClientDisconnectPost>(OnClientDisconnect);
         RemoveListener<Listeners.OnClientAuthorized>(OnClientAuthorized);
@@ -547,7 +541,6 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     {
         Panorama.Reset();
         wASDMenu.CloseAll();
-        MapVoteHud.Remove();
         Logger.LogInformation("OnMapEnd executed");
         // Both map vote timers use STOP_ON_MAPCHANGE, so only their managed references need clearing here.
         ResetMapVoteTimers(false);
@@ -1182,8 +1175,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             case "panorama":
                 return MenuMode.Panorama;
             case "both":
-                Logger.LogWarning("Menu mode 'both' is no longer supported. Falling back to 'wasd'.");
-                return MenuMode.Wasd;
+                return MenuMode.Both;
             default:
                 Logger.LogWarning($"Unknown menu mode '{modeValue}'. Falling back to 'wasd'.");
                 return MenuMode.Wasd;
@@ -1615,7 +1607,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                     haveSelectedMaps = true;
                     using (new WithTemporaryCulture(playerController.GetLanguage()))
                     {
-                        MapsMenu.Add(_localizer["stop.line", selectedMapList.Count], action, Panorama.Enabled && panorama ? "ggmc.stop" : null);
+                        MapsMenu.Add(_localizer["stop.line", selectedMapList.Count], action, panorama ? "ggmc.stop" : null);
                     }
                 }
             }
@@ -1664,7 +1656,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 using (new WithTemporaryCulture(playerController.GetLanguage()))
                 {
                     MapsMenu.Add(displayName + _localizer["map.cooldown"], (p, o) => { }, previewKey,
-                        Panorama.Enabled && panorama ? DisableOption.DisableShowNumber : DisableOption.None); // Disabled no-op entry.
+                        panorama ? DisableOption.DisableShowNumber : DisableOption.None); // Disabled no-op entry.
                 }
                 menuSize++;
                 playersvalid = true;
@@ -1677,7 +1669,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 using (new WithTemporaryCulture(playerController.GetLanguage()))
                 {
                     MapsMenu.Add(displayName + _localizer["map.nominated.suffix"], (p, o) => { }, previewKey,
-                        Panorama.Enabled && panorama ? DisableOption.DisableShowNumber : DisableOption.None); // Disabled no-op entry.
+                        panorama ? DisableOption.DisableShowNumber : DisableOption.None); // Disabled no-op entry.
                 }
                 menuSize++;
                 playersvalid = true;
@@ -1734,7 +1726,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     {
         if (IsValidPlayer(player))
         {
-            bool panorama = AdminPanorama(Config.MenuSettings.AdminChangeMapMenuMode);
+            bool panorama = UsePanoramaAdminMenu;
             bool submenu = panorama && Panorama.IsBuiltInOpen(player);
             if (!submenu)
                 wASDMenu.manager.CloseMenu(player);
@@ -1797,7 +1789,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     {
         if (IsValidPlayer(player))
         {
-            bool panorama = AdminPanorama(Config.MenuSettings.AdminManualMapVoteMenuMode);
+            bool panorama = UsePanoramaAdminMenu;
             bool submenu = panorama && Panorama.IsBuiltInOpen(player);
             if (!submenu)
                 wASDMenu.manager.CloseMenu(player);
@@ -1912,183 +1904,73 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 
         BeginMapVote(null!, Config.VoteSettings.VotingTime, SSMC_ChangeMapTime.ChangeMapTime_Now, GetVoteMenuMode(), "AdminVoteMapAuto");
     }
-    //  Старт голосования "менять карту или нет"
+    // Start the Yes/No vote to decide whether to change the map.
     private void VotesForChangeMapHandle(CCSPlayerController caller, IWasdMenuOption option)
     {
-        if (IsValidPlayer(caller))
+        if (!IsValidPlayer(caller))
+            return;
+
+        wASDMenu.manager.CloseMenu(caller);
+        if (IsVoteInProgress || IsPoolVoteInProgress)
         {
-            wASDMenu.manager.CloseMenu(caller);
-            if (IsVoteInProgress || IsPoolVoteInProgress)
-            {
-                using (new WithTemporaryCulture(caller.GetLanguage()))
-                {
-                    caller.PrintToChat(_localizer["vote.inprogress"]);
-                }
-                return;
-            }
-            Logger.LogInformation($"[GGMC]: Admin {caller.PlayerName} started vote to change map or not.");
-            if (GlobalWASDMenu != null)
-            {
-                Logger.LogError($"GlobalWASDMenu is not null but should be, possibly another vote is active");
-                return;
-            }
-            if (GlobalChatMenu != null)
-            {
-                Logger.LogError($"GlobalChatMenu is not null but should be, possibly another vote is active");
-                return;
-            }
-            IsVoteInProgress = true;
-            optionCounts.Clear();
-            votePlayers.Clear();
-
-            if (Panorama.Enabled
-                ? Config.VoteSettings.YesNoCS2NativeVote ?? Config.VoteSettings.YesNoVotePanorama
-                : Config.VoteSettings.YesNoVotePanorama)
-            {
-                var voteMenu = new PanoramaVote(this);
-                voteMenu.StartVote(Config.VoteSettings.VotingTime, Config.VoteSettings.PanoramaSFUIString, "vote.changeornot.panorama", HandlerPanoramaVotesChangeOrNot, HandlerPanoramaVoteResult);
-                return;
-            }
-
-            var menuMode = Panorama.Enabled ? MenuMode.Chat : GetVoteMenuMode();
-            bool useWasd = menuMode != MenuMode.Chat;
-            bool useChat = menuMode == MenuMode.Chat;
-
-            if (useWasd)
-            {
-                GlobalWASDMenu = wASDMenu.manager.CreateMenu(_localizer["vote.changeornot"], Config.MenuSettings.FreezePlayerInMenu, true);
-                if (GlobalWASDMenu == null)
-                {
-                    Logger.LogError($"GlobalWASDMenu is null but should not be, something is wrong");
-                    IsVoteInProgress = false;
-                    return;
-                }
-                GlobalWASDMenu.Add(_localizer["vote.yes"], (player, option) =>
-                {
-                    if (!votePlayers.ContainsKey(player.Slot))
-                    {
-                        option.Count++;
-                        wASDMenu.UpdatePlayersCenterHtml();
-                        votePlayers.Add(player.Slot, "Yes");
-                        if (!optionCounts.TryGetValue("Yes", out int count))
-                            optionCounts["Yes"] = 1;
-                        else
-                            optionCounts["Yes"] = count + 1;
-                        if (Config.OtherSettings.PrintPlayersChoiceInChat)
-                        {
-                            PrintToServerChat("player.voteforchange", player.PlayerName);
-                        }
-                        else
-                        {
-                            PrintToPlayerChat(player, "player.voteforchange", player.PlayerName);
-                        }
-                    }
-                    wASDMenu.manager.CloseMenu(player);
-                    if (useChat)
-                        MenuManager.CloseActiveMenu(player);
-                }, "Yes");
-                GlobalWASDMenu.Add(_localizer["vote.no"], (player, option) =>
-                {
-                    if (!votePlayers.ContainsKey(player.Slot))
-                    {
-                        option.Count++;
-                        wASDMenu.UpdatePlayersCenterHtml();
-                        votePlayers.Add(player.Slot, "No");
-                        if (!optionCounts.TryGetValue("No", out int count))
-                            optionCounts["No"] = 1;
-                        else
-                            optionCounts["No"] = count + 1;
-                        if (Config.OtherSettings.PrintPlayersChoiceInChat)
-                        {
-                            PrintToServerChat("player.voteagainstchange", player.PlayerName);
-                        }
-                        else
-                        {
-                            PrintToPlayerChat(player, "player.voteagainstchange", player.PlayerName);
-                        }
-                    }
-                    wASDMenu.manager.CloseMenu(player);
-                    if (useChat)
-                        MenuManager.CloseActiveMenu(player);
-                }, "No");
-            }
-            if (useChat)
-            {
-                GlobalChatMenu = new ChatMenu(_localizer["vote.changeornot"]);
-                if (GlobalChatMenu == null)
-                {
-                    Logger.LogError($"GlobalChatMenu is null but should not be, something is wrong");
-                    IsVoteInProgress = false;
-                    return;
-                }
-                GlobalChatMenu.AddMenuOption(_localizer["vote.yes"], (player, option) =>
-                {
-                    if (!votePlayers.ContainsKey(player.Slot))
-                    {
-                        votePlayers.Add(player.Slot, "Yes");
-                        if (!optionCounts.TryGetValue("Yes", out int count))
-                            optionCounts["Yes"] = 1;
-                        else
-                            optionCounts["Yes"] = count + 1;
-                        if (Config.OtherSettings.PrintPlayersChoiceInChat)
-                        {
-                            PrintToServerChat("player.voteforchange", player.PlayerName);
-                        }
-                        else
-                        {
-                            PrintToPlayerChat(player, "player.voteforchange", player.PlayerName);
-                        }
-                    }
-                    MenuManager.CloseActiveMenu(player);
-                    if (useWasd)
-                        wASDMenu.manager.CloseMenu(player);
-                });
-                GlobalChatMenu.AddMenuOption(_localizer["vote.no"], (player, option) =>
-                {
-                    if (!votePlayers.ContainsKey(player.Slot))
-                    {
-                        votePlayers.Add(player.Slot, "No");
-                        if (!optionCounts.TryGetValue("No", out int count))
-                            optionCounts["No"] = 1;
-                        else
-                            optionCounts["No"] = count + 1;
-                        if (Config.OtherSettings.PrintPlayersChoiceInChat)
-                        {
-                            PrintToServerChat("player.voteagainstchange", player.PlayerName);
-                        }
-                        else
-                        {
-                            PrintToPlayerChat(player, "player.voteagainstchange", player.PlayerName);
-                        }
-                    }
-                    MenuManager.CloseActiveMenu(player);
-                    if (useWasd)
-                        wASDMenu.manager.CloseMenu(player);
-                });
-            }
-
-            var playerEntities = Utilities.GetPlayers().Where(p => IsValidPlayer(p));
-            if (playerEntities != null && playerEntities.Any())
-            {
-                foreach (var player in playerEntities)
-                {
-                    if (!Config.VoteSettings.SpectatorsCanVote && player.Team == CsTeam.Spectator)
-                        continue;
-                    if (useChat && GlobalChatMenu != null)
-                        MenuManager.OpenChatMenu(player, GlobalChatMenu);
-                    if (useWasd && GlobalWASDMenu != null)
-                        wASDMenu.manager.OpenMainMenu(player, GlobalWASDMenu);
-                }
-
-                AddTimer((float)Config.VoteSettings.VotingTime, () => TimerChangeOrNot(), TimerFlags.STOP_ON_MAPCHANGE);
-            }
-            else
-            {
-                Logger.LogError("VotesForChangeMapHandle: No valid players found to open menu for.");
-                IsVoteInProgress = false;
-            }
+            PrintToPlayerChat(caller, "vote.inprogress");
+            return;
         }
+        if (GlobalWASDMenu != null || GlobalChatMenu != null)
+        {
+            Logger.LogError("Could not start the Yes/No vote because a vote menu is already active");
+            return;
+        }
+
+        IsVoteInProgress = true;
+        optionCounts.Clear();
+        votePlayers.Clear();
+        Logger.LogInformation("[GGMC]: Admin {PlayerName} started a vote to change the map", caller.PlayerName);
+        if (Config.VoteSettings.YesNoCS2NativeVote)
+        {
+            var voteMenu = new PanoramaVote(this);
+            voteMenu.StartVote(Config.VoteSettings.VotingTime, Config.VoteSettings.PanoramaSFUIString,
+                "vote.changeornot.panorama", HandlerPanoramaVotesChangeOrNot, HandlerPanoramaVoteResult);
+            return;
+        }
+
+        var eligible = Utilities.GetPlayers().Where(player => IsValidPlayer(player) &&
+            (Config.VoteSettings.SpectatorsCanVote || player.Team != CsTeam.Spectator)).ToArray();
+        if (eligible.Length == 0)
+        {
+            Logger.LogError("Could not start the Yes/No vote because no eligible players were found");
+            IsVoteInProgress = false;
+            return;
+        }
+
+        var chatMenu = new ChatMenu(_localizer["vote.changeornot"]);
+        GlobalChatMenu = chatMenu;
+        chatMenu.AddMenuOption(_localizer["vote.yes"],
+            (player, _) => RecordChatChangeVote(chatMenu, player, "Yes", "player.voteforchange"));
+        chatMenu.AddMenuOption(_localizer["vote.no"],
+            (player, _) => RecordChatChangeVote(chatMenu, player, "No", "player.voteagainstchange"));
+        foreach (var player in eligible)
+            MenuManager.OpenChatMenu(player, chatMenu);
+
+        AddTimer((float)Config.VoteSettings.VotingTime, TimerChangeOrNot, TimerFlags.STOP_ON_MAPCHANGE);
     }
+
+    private void RecordChatChangeVote(ChatMenu chatMenu, CCSPlayerController player, string key, string message)
+    {
+        if (!IsVoteInProgress || !ReferenceEquals(GlobalChatMenu, chatMenu))
+            return;
+
+        if (votePlayers.TryAdd(player.Slot, key))
+        {
+            optionCounts[key] = optionCounts.GetValueOrDefault(key) + 1;
+            if (Config.OtherSettings.PrintPlayersChoiceInChat)
+                PrintToServerChat(message, player.PlayerName);
+            else
+                PrintToPlayerChat(player, message, player.PlayerName);
+        }
+        MenuManager.CloseActiveMenu(player);
+    }
+
     private void HandlerPanoramaVotesChangeOrNot(PanoramaVoteAction action, int param1, int param2)
     {
         switch (action)
@@ -2180,7 +2062,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     {
         if (IsValidPlayer(player))
         {
-            bool panorama = AdminPanorama(Config.MenuSettings.AdminSetNextMapMenuMode);
+            bool panorama = UsePanoramaAdminMenu;
             bool submenu = panorama && Panorama.IsBuiltInOpen(player);
             if (!submenu)
                 wASDMenu.manager.CloseMenu(player);
@@ -2361,7 +2243,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         AnnounceVotePool();
         var mapPool = GetActiveMapPool();
         bool useWasd = menuMode != MenuMode.Chat;
-        bool useChat = menuMode == MenuMode.Chat;
+        bool useChat = menuMode is MenuMode.Chat or MenuMode.Both;
         if (useChat)
         {
             if (Config.VoteSettings.MapsInVote < 6)
@@ -2407,7 +2289,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 return;
             }
         }
-        if (Panorama.Enabled && GlobalWASDMenu is PanoramaMenu panorama)
+        if (GlobalWASDMenu is PanoramaMenu panorama)
         {
             var deadline = Server.CurrentTime + timeToMapVote;
             panorama.TitleText = player => PanoramaText(player, "choose.map");
@@ -3163,7 +3045,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         }
         if (!Config.VoteSettings.SpectatorsCanVote && caller.Team == CsTeam.Spectator)
             return;
-        if (Panorama.Enabled && GlobalWASDMenu is PanoramaMenu panorama)
+        if (GlobalWASDMenu is PanoramaMenu panorama)
         {
             if (!Panorama.SetVoted(caller, panorama, false) &&
                 Panorama.OpenBuiltIn(caller, panorama) != PanoramaOpenResult.Opened)
@@ -3257,7 +3139,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             caller.PrintToChat(Localizer["vote.inprogress"]);
             return;
         }
-        IWasdMenu menu = Panorama.Enabled && AdminPanorama(null)
+        IWasdMenu menu = UsePanoramaAdminMenu
             ? new PanoramaMenu
             {
                 Template = PanoramaMenuManager.Admin,
@@ -3266,7 +3148,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 CanSelect = CanChangeMaps
             }
             : wASDMenu.manager.CreateMenu(Localizer["maps.menu"], Config.MenuSettings.FreezeAdminInMenu);
-        using var culture = Panorama.Enabled && menu is PanoramaMenu
+        using var culture = menu is PanoramaMenu
             ? new WithTemporaryCulture(caller.GetLanguage()) : null;
         menu.Add(Localizer["change.map"], AdminChangeMapHandle); // Simply change the map
         menu.Add(Localizer["votefor.map"], AdminStartVotesMapHandle); // Start voting for map
@@ -3631,7 +3513,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 return;
             var menuMode = GetNominationMenuMode();
             bool useWasd = menuMode != MenuMode.Chat;
-            bool useChat = menuMode == MenuMode.Chat;
+            bool useChat = menuMode is MenuMode.Chat or MenuMode.Both;
             if (useWasd)
             {
                 IWasdMenu nominate_menu = CreateMapsMenuWASD(Handle_Nominations, player, Config.MenuSettings.FreezePlayerInMenu, true, true,
@@ -4291,7 +4173,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         poolVotePlayers.Clear();
         var menuMode = GetPoolVoteMenuMode();
         bool useWasd = menuMode != MenuMode.Chat;
-        bool useChat = menuMode == MenuMode.Chat;
+        bool useChat = menuMode is MenuMode.Chat or MenuMode.Both;
 
         if (useChat)
         {
@@ -4308,7 +4190,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             PoolWASDMenu = menuMode == MenuMode.Panorama
                 ? wASDMenu.manager.CreatePanoramaMenu(_localizer["poolvote.title"], Config.MenuSettings.FreezePlayerInMenu, true)
                 : wASDMenu.manager.CreateMenu(_localizer["poolvote.title"], Config.MenuSettings.FreezePlayerInMenu, true);
-            if (Panorama.Enabled && PoolWASDMenu is PanoramaMenu panorama)
+            if (PoolWASDMenu is PanoramaMenu panorama)
             {
                 var deadline = Server.CurrentTime + Config.PoolVoteSettings.VotingTime;
                 panorama.TitleText = player => PanoramaText(player, "poolvote.title");
@@ -5100,18 +4982,30 @@ public class VoteSettings
 
     /* Nominations menu mode: "wasd", "chat", or "both" */
     [JsonPropertyName("NominationsMenuMode")]
-    public string NominationsMenuMode { get; set; } = "";
+    public string NominationsMenuMode { get; set; } = "wasd";
 
     /* End of map vote menu mode: "wasd", "chat", or "both" */
     [JsonPropertyName("EndMapVoteMenuMode")]
-    public string EndMapVoteMenuMode { get; set; } = "";
+    public string EndMapVoteMenuMode { get; set; } = "wasd";
 
-    /* Yes/No Vote (to change map or not) in Panorama menu */
-    public bool? YesNoCS2NativeVote { get; set; }
+    private bool? yesNoCS2NativeVote;
+    private bool legacyNativeYesNoVote = true;
+
+    [JsonPropertyName("YesNoCS2NativeVote")]
+    public bool YesNoCS2NativeVote
+    {
+        get => yesNoCS2NativeVote ?? legacyNativeYesNoVote;
+        set => yesNoCS2NativeVote = value;
+    }
+
     public bool EndMapVoteKeepPanorama { get; set; }
 
+    // Read the previous name from existing configuration files.
     [JsonPropertyName("YesNoVotePanorama")]
-    public bool YesNoVotePanorama { get; set; } = true;
+    public bool YesNoVotePanorama
+    {
+        set => legacyNativeYesNoVote = value;
+    }
 
     /* Panorama SFUI string for Yes/No vote */
     [JsonPropertyName("PanoramaSFUIString")]
@@ -5266,8 +5160,7 @@ public class DiscordSettings
 }
 public class WASDMenuSettings
 {
-    public bool EnableNewPanorama { get; set; }
-    public string MapChooserAdminMenu { get; set; } = "";
+    public string MapChooserAdminMenu { get; set; } = "wasd";
     public string PanoramaControlMode { get; set; } = "wasd";
 
     internal MapChooserAPI.PanoramaControlMode GetPanoramaControlMode() => PanoramaControlMode?.Trim().ToLowerInvariant() switch
@@ -5282,15 +5175,6 @@ public class WASDMenuSettings
 
     [JsonPropertyName("ShowMapThumbnails")]
     public bool ShowMapThumbnails { get; set; }
-
-    [JsonPropertyName("AdminChangeMapMenuMode")]
-    public string AdminChangeMapMenuMode { get; set; } = "wasd";
-
-    [JsonPropertyName("AdminSetNextMapMenuMode")]
-    public string AdminSetNextMapMenuMode { get; set; } = "wasd";
-
-    [JsonPropertyName("AdminManualMapVoteMenuMode")]
-    public string AdminManualMapVoteMenuMode { get; set; } = "wasd";
 
     /* Play sound effects in menu: open, scroll, select  */
     [JsonPropertyName("SoundInMenu")]
@@ -5821,7 +5705,7 @@ public class MCCoreAPI : MCIAPI
     }
     public bool GGMC_IsPlayerActiveMenu(int slot)
     {
-        if (_mapChooser.Panorama.Enabled && slot >= 0 && slot < Server.MaxPlayers &&
+        if (slot >= 0 && slot < Server.MaxPlayers &&
             Utilities.GetPlayerFromSlot(slot) is { IsValid: true } controller)
             return _mapChooser.Panorama.Busy(controller);
         bool result = false;

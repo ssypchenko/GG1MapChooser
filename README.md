@@ -18,7 +18,7 @@
     <li><strong>Pool Voting</strong> - Players can vote to start a pool vote and then choose the active pool.</li>
     <li><strong>Low-Player Pool</strong> - A separate low-player map list can be used automatically when the server population is below the configured threshold.</li>
     <li><strong>Menu Modes</strong> - Map votes, nominations, and pool votes can use <code>wasd</code>, <code>chat</code>, or <code>panorama</code> menu modes.</li>
-    <li><strong>Panorama Yes/No Vote</strong> - The admin "Vote to Change Map or Not" flow can use the native CS2 Panorama vote UI.</li>
+    <li><strong>Native CS2 Yes/No Vote</strong> - Admins can ask players whether to change the map using the built-in CS2 vote.</li>
     <li><strong>Player Count Thresholds</strong> - Maps can define minimum and maximum player counts.</li>
     <li><strong>Map Display Names</strong> - Maps can have friendly names shown in menus and messages.</li>
     <li><strong>Map Weights</strong> - Random map selection can be weighted per map.</li>
@@ -116,8 +116,9 @@
     <li><code>AllowNominate</code> - Allows players to nominate maps.</li>
     <li><code>NominationsMenuMode</code> - Nomination menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
     <li><code>EndMapVoteMenuMode</code> - End-of-map vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
-    <li><code>YesNoVotePanorama</code> - Enables native Panorama yes/no voting for the admin "Vote to Change Map or Not" flow.</li>
-    <li><code>PanoramaSFUIString</code> - SFUI string used by the Panorama yes/no vote.</li>
+    <li><code>YesNoCS2NativeVote</code> - Selects native CS2 voting for "Vote to Change Map or Not" when true and a chat menu when false. The existing <code>YesNoVotePanorama</code> key is read if the new key is absent.</li>
+    <li><code>PanoramaSFUIString</code> - SFUI string used by the native CS2 vote.</li>
+    <li><code>EndMapVoteKeepPanorama</code> - Keeps the Panorama map vote open after voting when true. Defaults to false.</li>
     <li><code>VotingTime</code> - Duration in seconds for map votes.</li>
     <li><code>ExtendMapInVote</code> - Adds the "Extend Map" option to map votes.</li>
     <li><code>ExtendMapTimeMinutes</code> - Number of minutes added when "Extend Map" wins.</li>
@@ -220,19 +221,18 @@
 <p>When active, normal map votes, RTV, and automatic random map changes use <code>LowPlayerMaps</code>. When the player count rises above the threshold, the plugin returns to the normal active pool.</p>
 
 <h3>Menu Modes</h3>
-<p>Each menu uses one mode. <code>wasd</code> opens the standard HTML menu, <code>chat</code> or <code>chatmenu</code> opens the CounterStrikeSharp chat menu, and <code>panorama</code> uses the custom addon. Empty, unknown, and legacy <code>both</code> values fall back to <code>wasd</code>.</p>
-<p>The admin "Vote to Change Map or Not" flow uses Panorama voting when <code>VoteSettings.YesNoVotePanorama</code> is true. In that case, <code>EndMapVoteMenuMode</code> does not apply to that yes/no vote.</p>
+<p><code>wasd</code> opens the standard HTML menu, <code>chat</code> or <code>chatmenu</code> opens the CounterStrikeSharp chat menu, and <code>panorama</code> uses the addon's Panorama resources. Voting and nomination settings retain the existing <code>both</code> mode for WASD and chat. Empty and unknown values fall back to <code>wasd</code>.</p>
+<p>The admin "Vote to Change Map or Not" flow uses <code>VoteSettings.YesNoCS2NativeVote</code> to choose native CS2 voting or chat. <code>EndMapVoteMenuMode</code> selects the interface for the next-map vote.</p>
 
 <h3>Panorama configuration</h3>
 
 | Setting | Menu | Supported modes |
 | --- | --- | --- |
-| `VoteSettings.EndMapVoteMenuMode` | Next-map vote | `wasd`, `chat`, `panorama` |
-| `VoteSettings.NominationsMenuMode` | `!nominate` | `wasd`, `chat`, `panorama` |
-| `PoolVoteSettings.MenuMode` | Pool vote | `wasd`, `chat`, `panorama` |
-| `MenuSettings.AdminChangeMapMenuMode` | Administrative map selection | `wasd`, `panorama` |
-| `MenuSettings.AdminSetNextMapMenuMode` | Select the next map | `wasd`, `panorama` |
-| `MenuSettings.AdminManualMapVoteMenuMode` | Select maps for a manual vote | `wasd`, `panorama` |
+| `VoteSettings.EndMapVoteMenuMode` | Next-map vote, including RTV | `wasd`, `chat`, `both`, `panorama` |
+| `VoteSettings.NominationsMenuMode` | `!nominate` | `wasd`, `chat`, `both`, `panorama` |
+| `PoolVoteSettings.MenuMode` | Pool vote | `wasd`, `chat`, `both`, `panorama` |
+| `MenuSettings.MapChooserAdminMenu` | Administrative menus in `css_maps` | `wasd`, `panorama` |
+| `MenuSettings.PanoramaControlMode` | Input for GG1MapChooser Panorama menus | `wasd`, `mouse`, `both` |
 
 Panorama uses the existing titles, movement settings, and menu bindings. For next-map votes, `MenuSettings.DisplayVotesCount` controls the vote totals in both WASD and Panorama. Each menu keeps its existing count policy.
 
@@ -256,7 +256,7 @@ When preparing addon resources, put overrides named after the map in `panorama/i
     "RememberNominatedMaps": 3,
     "NominationsMenuMode": "wasd",
     "EndMapVoteMenuMode": "wasd",
-    "YesNoVotePanorama": true,
+    "YesNoCS2NativeVote": true,
     "PanoramaSFUIString": "#SFUI_Vote_None",
     "MaxExtendMapCount": 2
   },
@@ -272,7 +272,10 @@ When preparing addon resources, put overrides named after the map in `panorama/i
     "MenuMode": "wasd"
   },
   "MenuSettings": {
-    "DisplayVotesCount": true
+    "DisplayVotesCount": true,
+    "MapChooserAdminMenu": "wasd",
+    "PanoramaControlMode": "wasd",
+    "ShowMapThumbnails": false
   },
   "OtherSettings": {
     "LowPlayerMaxPlayers": 8,
@@ -428,6 +431,6 @@ See the [preview scripts guide](scripts/README.md) for the output tree, the Work
 
 ### New Panorama API
 
-The new implementation is opt-in through `MenuSettings.EnableNewPanorama`.
+Select `panorama` for the menu you want to switch. Existing menu settings default to WASD.
 See the [Panorama API and template contract](docs/panorama-api.md) for input
 modes, shared menus, arbitrary panels and the third-party consumer example.

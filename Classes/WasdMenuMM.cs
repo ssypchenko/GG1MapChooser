@@ -52,8 +52,6 @@ namespace MapChooser
                 ? _plugin.wASDMenu.manager.CreatePanoramaMenu(title)
                 : _plugin.wasdMenuManager.CreateMenu(title, freezePlayer: true, displayOptionsCount: false))
                    ?? throw new InvalidOperationException("IWasdMenuManager.CreateMenu returned null.");
-            if (_innerWASDMenu is PanoramaMenu legacy)
-                legacy.UseLegacyRenderer = true;
         }
 
         public ItemOption AddItem(string display, Action<CCSPlayerController, ItemOption> onSelect, DisableOption disableOption = DisableOption.None, PostSelectAction postSelectAction = PostSelectAction.Nothing)

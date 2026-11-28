@@ -41,8 +41,11 @@
 dist/map-previews/
 ├── Panorama/
 │   └── panorama/
-│       ├── layout/custom_game/ggmc_map_vote.xml
-│       ├── styles/custom_game/ggmc_map_vote.css
+│       ├── layout/custom_game/admin_template.xml
+│       ├── layout/custom_game/map_votes_template.xml
+│       ├── styles/custom_game/admin_template.css
+│       ├── styles/custom_game/ggmc_panorama.css
+│       ├── styles/custom_game/map_votes_template.css
 │       └── images/mapPreviews/
 │           ├── manualy/
 │           ├── default.png

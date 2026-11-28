@@ -17,10 +17,7 @@ from preview_vpk import MAX_INDEX_BYTES, parse_index
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg")
 MAP_EXTENSIONS = (".vpk", ".bsp")
-STYLES = {
-    Path("panorama/styles/custom_game/ggmc_map_vote.css"): "vote-preview",
-    Path("panorama/styles/custom_game/map_votes_template.css"): "map-preview",
-}
+MAP_VOTE_STYLE = Path("panorama/styles/custom_game/map_votes_template.css")
 TEXTURES = Path("panorama/images/mapPreviews")
 PREVIEW_CONFIG = "GG1MapPreviews.json"
 MAP_KEY = re.compile(r"[A-Za-z0-9_-]+\Z")
@@ -169,11 +166,10 @@ def pack(maps, output, output_dir=None, preview_root=None, fetch_image=None):
         rules = []
         for uri in sorted(set(previews.values()) - {fallback}):
             digest = hashlib.sha256(uri.encode()).hexdigest()
-            rules.append(f'.preview-{digest} {{ background-image: url("{uri}"); }}')
+            rules.append(f'.map-preview.preview-{digest} {{ background-image: url("{uri}"); }}')
 
-        for style, selector in STYLES.items():
-            with (source / style).open("a", encoding="utf-8") as css:
-                css.write("\n" + "\n".join(f".{selector}{rule}" for rule in rules) + "\n")
+        with (source / MAP_VOTE_STYLE).open("a", encoding="utf-8") as css:
+            css.write("\n" + "\n".join(rules) + "\n")
         write_json(staging / PREVIEW_CONFIG, previews)
         if output_dir is not None:
             shutil.copytree(staging, output_dir)

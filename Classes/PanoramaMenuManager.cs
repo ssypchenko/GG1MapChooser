@@ -128,7 +128,6 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
     private readonly Dictionary<(string Resource, bool Menu), CCSCustomHudLayout> layouts = new();
     private Owner? builtIn;
     private Timer? clock;
-    internal bool Enabled => plugin.Config.MenuSettings.EnableNewPanorama;
     internal IEnumerable<CCSPlayerController> KeyboardPlayers => menus.Values
         .Where(view => view.Keyboard && Valid(view.Player)).Select(view => view.Player);
     internal bool HasKeyboard => menus.Values.Any(view => view.Keyboard);
@@ -147,11 +146,10 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
         var menu = Find(player);
         var existing = WASDMenu.Players.GetValueOrDefault(player.Slot);
         bool old = existing?.player?.Handle == player.Handle && existing.ActiveMenu;
-        bool oldPanorama = old && existing?.MainMenu is PanoramaMenu;
         bool panel = panels.Values.Any(view => view.Interactive && Matches(player, view.PlayerId));
         bool captured = menu?.Captured == true ||
             panels.Values.Any(view => view.Definition.CaptureInput && Matches(player, view.PlayerId));
-        return new(old && !oldPanorama, menu != null || oldPanorama, old || menu != null || panel, captured);
+        return new(old, menu != null, old || menu != null || panel, captured);
     }
 
     private static bool Matches(CEntityInstance entity, uint id) =>
@@ -189,7 +187,7 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
 
     private PanoramaOpenResult Open(Owner owner, CCSPlayerController player, PanoramaMenuDefinition definition, IWasdMenu? legacy)
     {
-        if (!Enabled || owner.Disposed)
+        if (owner.Disposed)
             return PanoramaOpenResult.Disabled;
         if (!Valid(player))
             return PanoramaOpenResult.InvalidPlayer;
@@ -425,10 +423,13 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
         var items = (legacy.Options ?? []).Select(option =>
         {
             string? preview = null;
-            if (thumbnails && option.Key is { } key && key is not ("extend.map" or "novote.line") &&
-                plugin.GetPanoramaPreview(key) is { } image)
-                preview = "preview-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-                    System.Text.Encoding.UTF8.GetBytes(image.AbsoluteUri)));
+            if (thumbnails && option.Key is { } key && key is not ("extend.map" or "novote.line" or "ggmc.stop"))
+            {
+                var image = plugin.GetPanoramaPreview(key);
+                preview = image == null ? "preview-default" :
+                    "preview-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+                        System.Text.Encoding.UTF8.GetBytes(image.AbsoluteUri)));
+            }
             return new PanoramaMenuItem(option.Key ?? option.Index.ToString(), player => adapter?.ItemText?.Invoke(player, option) ??
                 option.OptionDisplay ?? "")
             {
@@ -548,7 +549,7 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
 
     internal void Click(CCSPlayerController player, CCSCustomHudLayout layout, string button)
     {
-        if (!Enabled || !Valid(player))
+        if (!Valid(player))
             return;
         try
         {
@@ -656,7 +657,7 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
     private PanoramaOpenResult ShowPanel(Owner owner, CCSPlayerController player, PanoramaPanelDefinition definition,
         IReadOnlyCollection<PanoramaPanelText> text)
     {
-        if (!Enabled || owner.Disposed)
+        if (owner.Disposed)
             return PanoramaOpenResult.Disabled;
         if (!Valid(player))
             return PanoramaOpenResult.InvalidPlayer;

@@ -16,12 +16,12 @@ public class WasdManager : IWasdMenuManager
     {
         if (player != null && player.IsValid && menu != null)
         {
-            if (_plugin.Panorama.Enabled && menu is PanoramaMenu { UseLegacyRenderer: false })
+            if (menu is PanoramaMenu)
             {
                 _plugin.Panorama.OpenBuiltIn(player, menu);
                 return;
             }
-            if (_plugin.Panorama.Enabled && _plugin.Panorama.Busy(player))
+            if (_plugin.Panorama.Busy(player))
                 return;
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
@@ -77,7 +77,7 @@ public class WasdManager : IWasdMenuManager
                 _plugin.Panorama.OpenBuiltInSubmenu(player, menu);
                 return;
             }
-            if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
+            if (menu is not PanoramaMenu && WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
                 pl.OpenSubMenu(menu);
             }

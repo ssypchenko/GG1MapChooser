@@ -12,35 +12,63 @@ Passive panels can stay open while a menu is in use.
 
 ## Configuration
 
-`MenuSettings.EnableNewPanorama` defaults to `false`. With the switch off,
-existing menu modes keep their previous behaviour. To select the new
-implementation for the built-in map vote and administrative menu, use:
+The menu mode selects the renderer directly. Existing installations can
+keep their configuration. Next-map voting, nominations and the admin menu
+default to `wasd`. The sample below shows the settings for a first update
+with those menus still using WASD.
 
 ```json
 {
   "MenuSettings": {
-    "EnableNewPanorama": true,
-    "PanoramaControlMode": "both",
-    "MapChooserAdminMenu": "panorama"
+    "MapChooserAdminMenu": "wasd",
+    "PanoramaControlMode": "wasd",
+    "ShowMapThumbnails": false
   },
   "VoteSettings": {
-    "EndMapVoteMenuMode": "panorama",
-    "EndMapVoteKeepPanorama": true
+    "NominationsMenuMode": "wasd",
+    "EndMapVoteMenuMode": "wasd",
+    "YesNoCS2NativeVote": true,
+    "EndMapVoteKeepPanorama": false
   }
 }
 ```
 
-Merge these keys into the existing configuration. The server-wide
-`PanoramaControlMode` applies to GG1MapChooser menus using the new Panorama.
+Set `EndMapVoteMenuMode`, `NominationsMenuMode`, `MapChooserAdminMenu`,
+or `PoolVoteSettings.MenuMode` to `panorama` to enable it for that scenario.
+RTV uses the next-map vote setting. A disabled pool vote remains disabled.
+This example enables Panorama for voting, nominations and administration:
+
+```json
+{
+  "VoteSettings": {
+    "NominationsMenuMode": "panorama",
+    "EndMapVoteMenuMode": "panorama",
+    "YesNoCS2NativeVote": true,
+    "EndMapVoteKeepPanorama": true
+  },
+  "MenuSettings": {
+    "MapChooserAdminMenu": "panorama",
+    "PanoramaControlMode": "wasd",
+    "ShowMapThumbnails": true
+  }
+}
+```
+
+The `PanoramaControlMode` setting applies to GG1MapChooser Panorama menus.
 Third-party owners choose `Wasd`, `Mouse` or `Both` when constructing the
 root menu. A submenu uses the root menu's input mode. Keyboard controls
 use the existing `ScrollUp`, `ScrollDown`, `Choose`, `Back` and `Exit` settings.
 Keyboard hints appear for `Wasd` and `Both`.
 
-When enabled, `VoteSettings.YesNoCS2NativeVote` selects the native CS2
+`VoteSettings.YesNoCS2NativeVote` selects the native CS2
 yes/no vote with `true` and chat with `false`. If it is absent, the previous
 `YesNoVotePanorama` value is used. This setting does not choose the interface
 for next-map votes.
+
+Keep `EndMapVoteKeepPanorama` at `false` to close a Panorama map vote after
+the player votes. Set it to `true` to keep the menu visible until the player
+closes it or three seconds after the vote ends. Set `ShowMapThumbnails` to
+`true` to show map previews or the default image where no preview is found.
 
 ## Standard menu templates
 
