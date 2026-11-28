@@ -35,6 +35,8 @@ public class WasdMenuPlayer
     string bottomMenuLine = "";
     string bottomSubMenuLine = "";
     private bool panoramaVisible;
+    private string displayedHtml = "";
+    private DateTime nextHtmlRefresh;
     private readonly int MoveType;
     public bool ActiveMenu
     {
@@ -68,11 +70,15 @@ public class WasdMenuPlayer
         {
             CurrentChoice = null;
             CenterHtml = "";
+            PresentCenterHtml(DateTime.UtcNow);
             if (MainMenu != null && MainMenu.FreezePlayer && player != null)
             {
                 player.UnFreeze();
             }
             MainMenu = null;
+            if (player != null)
+                _plugin.wASDMenu.ClearButtons(player.Slot);
+            _plugin.KeyboardMenusChanged();
             return;
         }
         MainMenu = menu;
@@ -91,6 +97,19 @@ public class WasdMenuPlayer
             player.ExecuteClientCommand("play Ui/buttonrollover.vsnd_c");
         }
         UpdateCenterHtml();
+        _plugin.KeyboardMenusChanged();
+    }
+
+    internal void PresentCenterHtml(DateTime now)
+    {
+        if (player is not { IsValid: true } controller)
+            return;
+        if (CenterHtml == displayedHtml && (CenterHtml.Length == 0 || now < nextHtmlRefresh))
+            return;
+
+        controller.PrintToCenterHtml(CenterHtml.Length == 0 ? " " : CenterHtml, 2);
+        displayedHtml = CenterHtml;
+        nextHtmlRefresh = now.AddSeconds(1);
     }
 
     public void OpenSubMenu(IWasdMenu? menu)
@@ -406,7 +425,7 @@ public static class CCSPlayerControllerExtensions
         }
         playerPawn.ChangeMovetype(MoveType_t.MOVETYPE_WALK);
     }
-    private static void ChangeMovetype(this CBasePlayerPawn pawn, MoveType_t movetype)
+    internal static void ChangeMovetype(this CBasePlayerPawn pawn, MoveType_t movetype)
     {
         pawn.MoveType = movetype;
         Schema.SetSchemaValue(pawn.Handle, "CBaseEntity", "m_nActualMoveType", movetype);

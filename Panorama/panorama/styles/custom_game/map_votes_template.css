@@ -1,0 +1,13 @@
+#ggmc-menu { width: 570px; }
+.ggmc-row { min-height: 65px; }
+.map-preview {
+    visibility: collapse;
+    width: 88px;
+    height: 50px;
+    vertical-align: center;
+    margin-right: 12px;
+    background-image: url("s2r://panorama/images/mapPreviews/default.vtex");
+    background-size: cover;
+    border-radius: 4px;
+}
+.map-preview.shown { visibility: visible; }

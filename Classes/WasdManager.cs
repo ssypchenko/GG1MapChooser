@@ -16,6 +16,13 @@ public class WasdManager : IWasdMenuManager
     {
         if (player != null && player.IsValid && menu != null)
         {
+            if (_plugin.Panorama.Enabled && menu is PanoramaMenu { UseLegacyRenderer: false })
+            {
+                _plugin.Panorama.OpenBuiltIn(player, menu);
+                return;
+            }
+            if (_plugin.Panorama.Enabled && _plugin.Panorama.Busy(player))
+                return;
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
                 if (!pl.ActiveMenu)
@@ -26,6 +33,8 @@ public class WasdManager : IWasdMenuManager
 
     public void CloseMenu(CCSPlayerController? player)
     {
+        if (player is { IsValid: true } && _plugin.Panorama.CloseBuiltIn(player))
+            return;
         if (player != null && player.IsValid)
         {
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
@@ -37,6 +46,8 @@ public class WasdManager : IWasdMenuManager
 
     public void CloseSubMenu(CCSPlayerController? player)
     {
+        if (player is { IsValid: true } && _plugin.Panorama.Back(player))
+            return;
         if (player != null && player.IsValid)
         {
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
@@ -61,6 +72,11 @@ public class WasdManager : IWasdMenuManager
     {
         if (player != null && player.IsValid && menu != null)
         {
+            if (_plugin.Panorama.IsOpen(player))
+            {
+                _plugin.Panorama.OpenBuiltInSubmenu(player, menu);
+                return;
+            }
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
                 pl.OpenSubMenu(menu);
@@ -71,6 +87,7 @@ public class WasdManager : IWasdMenuManager
     {
         if (menu != null)
         {
+            _plugin.Panorama.CloseLegacy(menu);
             foreach (var player in WASDMenu.Players.Values)
             {
                 if (player.MainMenu == menu)
@@ -102,7 +119,8 @@ public class WasdManager : IWasdMenuManager
             Title = title,
             FreezePlayer = freezePlayer,
             DisplayOptionsCount = displayOptionsCount,
-            ShowMapPreviews = showMapPreviews
+            ShowMapPreviews = showMapPreviews,
+            Template = showMapPreviews ? PanoramaMenuManager.Maps : PanoramaMenuManager.Admin
         };
     }
 

@@ -425,3 +425,9 @@ See the [preview scripts guide](scripts/README.md) for the output tree, the Work
 </a>
 </body>
 </html>
+
+### New Panorama API
+
+The new implementation is opt-in through `MenuSettings.EnableNewPanorama`.
+See the [Panorama API and template contract](docs/panorama-api.md) for input
+modes, shared menus, arbitrary panels and the third-party consumer example.

@@ -1,0 +1,137 @@
+# GG1MapChooser Panorama API
+
+GG1MapChooser exposes `IPanoramaMenuManager.Capability` (`ggmc:panorama`)
+from the existing `ggmcAPI` assembly. Use one shared copy of `ggmcAPI.dll`
+with GG1MapChooser. The existing WASD capability remains available.
+
+Menu and panel operations run on the game thread. Acquire one owner per
+calling plugin and dispose it on unload. Disposing the owner closes its
+active menus and panels and cancels their timers. Top-level open operations
+return `Busy` if an interactive UI managed by GG1MapChooser is already open.
+Passive panels can stay open while a menu is in use.
+
+## Configuration
+
+`MenuSettings.EnableNewPanorama` defaults to `false`. With the switch off,
+existing menu modes keep their previous behaviour. To select the new
+implementation for the built-in map vote and administrative menu, use:
+
+```json
+{
+  "MenuSettings": {
+    "EnableNewPanorama": true,
+    "PanoramaControlMode": "both",
+    "MapChooserAdminMenu": "panorama"
+  },
+  "VoteSettings": {
+    "EndMapVoteMenuMode": "panorama",
+    "EndMapVoteKeepPanorama": true
+  }
+}
+```
+
+Merge these keys into the existing configuration. The server-wide
+`PanoramaControlMode` applies to GG1MapChooser menus using the new Panorama.
+Third-party owners choose `Wasd`, `Mouse` or `Both` when constructing the
+root menu. A submenu uses the root menu's input mode. Keyboard controls
+use the existing `ScrollUp`, `ScrollDown`, `Choose`, `Back` and `Exit` settings.
+Keyboard hints appear for `Wasd` and `Both`.
+
+When enabled, `VoteSettings.YesNoCS2NativeVote` selects the native CS2
+yes/no vote with `true` and chat with `false`. If it is absent, the previous
+`YesNoVotePanorama` value is used. This setting does not choose the interface
+for next-map votes.
+
+## Standard menu templates
+
+| Element ID | Contract |
+| --- | --- |
+| `ggmc-menu` | Root starts hidden. The server applies `shown` and, when applicable, `mouse`. |
+| `ggmc-title`, `ggmc-timer`, `ggmc-controls` | Labels bind `{s:value}`. Timer and controls use `shown` for visibility. |
+| `ggmc-row-0` through `ggmc-row-5` | Six Button elements. The server sets `shown`, `selected` and `disabled`. |
+| `ggmc-row-N-name`, `ggmc-row-N-count` | Labels bind `{s:value}`. Count uses `shown` when supplied. |
+| `ggmc-row-N-preview` | Map template image panel. `shown` and the generated `preview-*` class select the image. |
+| `ggmc-prev`, `ggmc-next`, `ggmc-back`, `ggmc-close` | Navigation buttons use `shown` when available. The back and close labels bind `{s:value}` under IDs `ggmc-back-label` and `ggmc-close-label`. |
+
+Use `admin_template` or `map_votes_template` as the template name. A custom
+menu XML under `panorama/layout/` can supply its own styles while retaining
+the standard menu IDs it uses. Use stable application keys for selections.
+For the map template, the prep script produces the optional CSS preview
+classes from map texture URIs. Display text is localised by the calling
+plugin per player. Refresh a definition after changing its dynamic data,
+for example a count supplied by a delegate.
+
+## Arbitrary panels
+
+Supply the XML resource and a panel ID. The panel starts hidden in CSS and
+uses `shown` to become visible. Use the panel ID as a prefix for its element
+IDs, such as `example-status-text` for `example-status`. This scopes updates
+to one panel when an XML file contains several. Bind the names passed as
+`PanoramaPanelText.Variable` in the XML. For click handling, list the panel's
+button IDs, set `CaptureInput`, and provide a callback. Supply `IsAvailable`
+to apply an access check on show and click. Use `SetPanelClasses` to change
+CSS classes owned by the panel. A panel may also
+specify a duration. Supply no capture and no click callback for a passive
+panel.
+
+## Example consumer
+
+The following sample assumes the host provides `example_status.xml`
+with a panel `example-status` and a label `example-status-text` bound to
+`{s:value}`. Register localisation keys `sample.title`, `sample.open`
+and `sample.updated` in the calling plugin's language files.
+
+```csharp
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Core.Translations;
+using CounterStrikeSharp.API.Modules.Extensions;
+using MapChooserAPI;
+
+public sealed class PanoramaExample : BasePlugin
+{
+    public override string ModuleName => "Panorama Example";
+    public override string ModuleVersion => "1.0.0";
+    private IPanoramaOwner? owner;
+
+    public override void OnAllPluginsLoaded(bool hotReload)
+    {
+        owner = IPanoramaMenuManager.Capability.Get()?.AcquireOwner();
+        AddCommand("css_panorama_example", "Open the Panorama example", (player, _) =>
+        {
+            if (player is not { IsValid: true } || owner is not { } activeOwner)
+                return;
+
+            var panel = new PanoramaPanelDefinition("example_status", "example-status")
+            {
+                Duration = TimeSpan.FromSeconds(5)
+            };
+            var menu = new PanoramaMenuDefinition("admin_template", PanoramaControlMode.Both,
+                viewer => Translate(viewer, "sample.title"))
+            {
+                Items =
+                [
+                    new PanoramaMenuItem("status", viewer => Translate(viewer, "sample.open"))
+                    {
+                        Selected = (viewer, _) =>
+                        {
+                            var initial = new PanoramaPanelText("example-status-text", "value", "…");
+                            if (activeOwner.ShowPanel(viewer, panel, [initial]) == PanoramaOpenResult.Opened)
+                                activeOwner.UpdatePanel(viewer, panel,
+                                    [initial with { Value = Translate(viewer, "sample.updated") }]);
+                        }
+                    }
+                ]
+            };
+            activeOwner.OpenMenu(player, menu);
+        });
+    }
+
+    private string Translate(CCSPlayerController player, string key)
+    {
+        using var culture = new WithTemporaryCulture(player.GetLanguage());
+        return Localizer[key];
+    }
+
+    public override void Unload(bool hotReload) => owner?.Dispose();
+}
+```
