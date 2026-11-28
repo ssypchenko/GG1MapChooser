@@ -622,10 +622,10 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 }
                 if (Config.TimeLimitSettings.VoteDependsOnTimeLimit)
                 {
-                    var TimeLimit = ConVar.Find("mp_timelimit");
+                    var TimeLimit = ConVar<float>.Find("mp_timelimit");
                     if (TimeLimit != null)
                     {
-                        TimeLimitValue = TimeLimit.GetPrimitiveValue<float>();
+                        TimeLimitValue = TimeLimit.Value;
                         if (TimeLimitValue > 0)
                         {
                             if (((int)TimeLimitValue * 60) <= Config.TimeLimitSettings.TriggerSecondsBeforeEnd)
@@ -1373,16 +1373,16 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 
         PrintToServerCenter("extend.win");
         PrintToServerChat("extend.win");
-        var mp_timelimit = ConVar.Find("mp_timelimit");
+        var mp_timelimit = ConVar<float>.Find("mp_timelimit");
         if (mp_timelimit != null)
         {
-            var timelimitOld = mp_timelimit.GetPrimitiveValue<float>();
+            var timelimitOld = mp_timelimit.Value;
             if (timelimitOld > 0)
             {
                 TimeLimitValue = timelimitOld + Config.VoteSettings.ExtendMapTimeMinutes;
                 Logger.LogInformation($"DoMapChange: Extend Map is winning option. TimeLimit is {timelimitOld}. Time extended by {Config.VoteSettings.ExtendMapTimeMinutes} minutes.");
-                mp_timelimit.SetValue(TimeLimitValue);
-                Logger.LogInformation($"DoMapChange: TimeLimit now {mp_timelimit.GetPrimitiveValue<float>()}");
+                mp_timelimit.Value = TimeLimitValue;
+                Logger.LogInformation($"DoMapChange: TimeLimit now {mp_timelimit.Value}");
                 if (Config.TimeLimitSettings.VoteDependsOnTimeLimit)
                 {
                     var secondsLeft = (int)TimeLimitValue * 60 - (int)(DateTime.Now - timeLimitStartEventTime).TotalSeconds;
@@ -4517,14 +4517,14 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             TimeLimitTimerHandle();
             return;
         }
-        var TimeLimit = ConVar.Find("mp_timelimit");
+        var TimeLimit = ConVar<float>.Find("mp_timelimit");
         if (TimeLimit != null)
         {
-            var timeLimitOld = TimeLimit.GetPrimitiveValue<float>();
+            var timeLimitOld = TimeLimit.Value;
             if (timeLimitOld > 0)
             {
                 TimeLimitValue = timeLimitOld + Config.TimeLimitSettings.MinutesExtendTimeLimitToRoundEnd; // extend time limit for 5 minutes to allow round end
-                TimeLimit.SetValue<float>(TimeLimitValue);
+                TimeLimit.Value = TimeLimitValue;
                 Logger.LogInformation($"TimeLimit extended for {Config.TimeLimitSettings.MinutesExtendTimeLimitToRoundEnd} minutes more to allow Round End or Start Next round");
                 AddTimer((float)Config.TimeLimitSettings.MinutesExtendTimeLimitToRoundEnd * 60 + 1.0f, () =>
                 {
@@ -5329,10 +5329,10 @@ public class MaxRoundsManager
     {
         UpdateMaxRoundsValue();
 
-        var CvarCanClinch = ConVar.Find("mp_match_can_clinch");
+        var CvarCanClinch = ConVar<bool>.Find("mp_match_can_clinch");
         if (CvarCanClinch != null)
         {
-            CanClinch = CvarCanClinch.GetPrimitiveValue<bool>();
+            CanClinch = CvarCanClinch.Value;
             //            Plugin.Logger.LogInformation($"On Initialise Map set: CanClinch {(CanClinch ? "true" : "false")}");
         }
         else
@@ -5346,10 +5346,10 @@ public class MaxRoundsManager
     {
         try
         {
-            var CvarMaxRounds = ConVar.Find("mp_maxrounds");
+            var CvarMaxRounds = ConVar<int>.Find("mp_maxrounds");
             if (CvarMaxRounds != null)
             {
-                MaxRoundsValue = CvarMaxRounds.GetPrimitiveValue<int>();
+                MaxRoundsValue = CvarMaxRounds.Value;
             }
             else
             {

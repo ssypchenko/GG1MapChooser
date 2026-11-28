@@ -17,7 +17,7 @@ public class PanoramaVote
     private Dictionary<int, int> _voters { get; set; } = [];
     private RecipientFilter _recipientFilter = new RecipientFilter();
     //    public Action<PanoramaVote, bool>? Callback { get; set; }
-    private ConVar? _allowVotes;
+    private ConVar<bool>? _allowVotes;
     private bool _allowVotesOriginalValue = false;
     private bool _IsVoteInProgress = false;
     public delegate void PanoramaVoteHandler(PanoramaVoteAction action, int param1, int param2);
@@ -32,11 +32,11 @@ public class PanoramaVote
         _plugin.RegisterEventHandler<EventVoteCast>(OnVoteCast);
         _plugin.RegisterListener<Listeners.OnMapEnd>(OnMapEnd);
 
-        _allowVotes = ConVar.Find("sv_allow_votes");
+        _allowVotes = ConVar<bool>.Find("sv_allow_votes");
         if (_allowVotes != null)
         {
-            _allowVotesOriginalValue = _allowVotes.GetPrimitiveValue<bool>();
-            _allowVotes.GetPrimitiveValue<bool>() = true;
+            _allowVotesOriginalValue = _allowVotes.Value;
+            _allowVotes.Value = true;
         }
         else
         {
@@ -294,7 +294,7 @@ public class PanoramaVote
         _plugin.RemoveListener<Listeners.OnMapEnd>(OnMapEnd);
         if (_allowVotes != null)
         {
-            _allowVotes.GetPrimitiveValue<bool>() = _allowVotesOriginalValue;
+            _allowVotes.Value = _allowVotesOriginalValue;
         }
 
         if (_voteHandler != null)
