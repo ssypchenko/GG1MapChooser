@@ -9,6 +9,9 @@ const staticFiles = new Map([
     ['/viewer.css', [new URL('viewer.css', import.meta.url), 'text/css']],
     ['/viewer.js', [new URL('viewer.js', import.meta.url), 'text/javascript']],
     ['/config.js', [new URL('config.js', import.meta.url), 'text/javascript']],
+    ['/layout.js', [new URL('layout.js', import.meta.url), 'text/javascript']],
+    ['/import-preview.js', [new URL('import-preview.js', import.meta.url), 'text/javascript']],
+    ['/gungame.js', [new URL('gungame.js', import.meta.url), 'text/javascript']],
     ['/preview-background.png', [new URL('preview-background.png', import.meta.url), 'image/png']],
     ['/default.png', [new URL('images/custom_game/mappreview/default.png', panorama), 'image/png']],
 ]);

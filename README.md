@@ -464,5 +464,21 @@ The downloaded configuration preserves fields from the imported config that
 were left unchanged. If you export without importing a config first, the
 plugin uses its defaults for omitted settings.
 
+### Preview a GunGame layout
+
+Select **Open XML and CSS** in **Mode**, choose the source `gungame.xml` and
+`gungame.css` from the GunGame project, then select **Load files**. The viewer
+reads both files in the browser. The XML supplies the object tree.
+
+Use **Only** to view an object by itself. Tick the boxes for the blocks you
+want to compare, or use **Show all**. Expand **Contents** to select an object
+inside a block. The match result can cover the other blocks when shown with
+them. Clear its box to inspect the HUD underneath.
+
+Open **Preview values** to edit the example text and progress. The download
+buttons save the current XML and CSS editor contents. Preview values and
+visibility changes apply only to the preview. The browser uses substitutes
+for unavailable game images and fonts.
+
 Run `node tools/panorama-viewer/server.mjs --build` to generate the static site in
 `dist/panorama-viewer`.

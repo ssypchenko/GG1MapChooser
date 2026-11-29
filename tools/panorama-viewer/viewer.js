@@ -1,4 +1,6 @@
 import { actions, configure, keyCodes, readMapPools } from './config.js';
+import { drawLayout, importedLayoutStyles, parseLayout } from './layout.js';
+import { createImportPreview } from './import-preview.js';
 const maps = ['Ar Industrial', 'Aim Cache', 'de_dust2', 'de_inferno', 'de_mirage', 'de_nuke', 'de_ancient', 'de_anubis'];
 const presets = {
     maps: {
@@ -29,6 +31,10 @@ const status = document.querySelector('#status');
 const refresh = document.querySelector('#refresh');
 const saveXml = document.querySelector('#save-xml');
 const saveCss = document.querySelector('#save-css');
+const saveConfig = document.querySelector('#save-config');
+const mode = document.querySelector('#preview-mode');
+const importPanel = document.querySelector('#import-preview');
+const layoutFiles = document.querySelector('#layout-files');
 const frame = document.querySelector('iframe');
 const stage = frame.parentElement;
 new ResizeObserver(([entry]) => {
@@ -83,6 +89,10 @@ let templates;
 let active;
 let selection = 0;
 let closed = false;
+let loadVersion = 0;
+const applyCss = { import: true, mapchooser: true };
+const imported = createImportPreview(importPanel, () => render(), mapPreviewUrl);
+const importing = () => mode.value === 'import';
 
 const frameReady = new Promise(resolve => {
     frame.addEventListener('load', resolve, { once: true });
@@ -98,10 +108,11 @@ const frameReady = new Promise(resolve => {
         'display: var(--panorama-display, var(--panorama-flow, block)); }' +
         'button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }' +
         '[hidden] { display: none !important; }' +
-        'body > .ggmc-screen { display: grid; min-height: 100%;' +
+        'body:where(:not(.imported-layout)) > .ggmc-screen { display: grid; min-height: 100%;' +
         'grid-template: minmax(0, 1fr) / minmax(0, 1fr); }' +
-        '</style><style id="layout-styles"></style>' +
-        '<style>#ggmc-menu { margin-left: 4vw; align-self: center; }</style><body></body></html>';
+        importedLayoutStyles + '</style><style id="layout-styles"></style>' +
+        '<style>:where(body:not(.imported-layout)) #ggmc-menu { margin-left: 4vw; align-self: center; }</style>' +
+        '<body></body></html>';
 });
 
 function showStatus(message, error = false) {
@@ -115,40 +126,39 @@ async function getJson(url) {
     return response.json();
 }
 
+function setEditors(draft) {
+    xml.value = draft?.xml ?? '';
+    css.value = draft?.css ?? '';
+    xml.disabled = css.disabled = saveXml.disabled = saveCss.disabled = refresh.disabled = !draft;
+}
+
 async function loadTemplate(name, fromDisk = false) {
+    if (importing()) return;
+    const version = ++loadVersion;
     template.disabled = refresh.disabled = true;
     try {
-        if (fromDisk) templates = await getJson('./templates.json');
+        if (fromDisk) {
+            const fresh = await getJson('./templates.json');
+            if (version !== loadVersion) return;
+            templates = fresh;
+        }
         if (!Object.hasOwn(templates, name)) throw new Error('This template is no longer available.');
         if (fromDisk || !drafts.has(name)) drafts.set(name, { ...templates[name] });
         active = name;
-        const draft = drafts.get(name);
-        xml.value = draft.xml;
-        css.value = draft.css;
-        xml.disabled = css.disabled = saveXml.disabled = saveCss.disabled = false;
+        setEditors(drafts.get(name));
         if (fromDisk) resetScenario();
         else render();
     } catch (error) {
-        if (active) template.value = active;
-        showStatus(error.message, true);
+        if (version === loadVersion) {
+            if (active) template.value = active;
+            showStatus(error.message, true);
+        }
     } finally {
-        template.disabled = false;
-        refresh.disabled = !active;
+        if (version === loadVersion) {
+            template.disabled = false;
+            refresh.disabled = !active;
+        }
     }
-}
-
-function browserCss(source) {
-    return source
-        .replace(/flow-children\s*:\s*(down|up|right|left)\b/gi, (_, direction) =>
-            '--panorama-flow: flex; flex-direction: ' + ({
-                down: 'column', up: 'column-reverse', right: 'row', left: 'row-reverse',
-            })[direction.toLowerCase()])
-        .replace(/width\s*:\s*fill-parent-flow\(\s*([\d.]+)\s*\)/gi, 'min-width: 0; flex: $1 1 0')
-        .replace(/vertical-align\s*:\s*(top|center|bottom)\b/gi, (_, align) =>
-            'align-self: ' + ({ top: 'start', center: 'center', bottom: 'end' })[align.toLowerCase()])
-        .replace(/visibility\s*:\s*(collapse|visible)\b/gi, (_, visibility) =>
-            '--panorama-display: ' + (visibility.toLowerCase() === 'collapse' ? 'none' : 'initial'))
-        .replace(/url\(\s*["']?s2r:\/\/panorama\/images\/custom_game\/mappreview\/default\.vtex["']?\s*\)/gi, 'url("' + mapPreviewUrl + '")');
 }
 
 function controls() {
@@ -221,48 +231,50 @@ function samplePanels(current) {
     return panels;
 }
 
-function convert(node, target, panels) {
-    const tags = { Panel: 'panel', Label: 'label', Button: 'button' };
-    const tag = tags[node.localName];
-    if (!Object.hasOwn(tags, node.localName)) {
-        if (!['styles', 'scripts', 'include'].includes(node.localName)) {
-            for (const child of node.children) convert(child, target, panels);
+function render(message) {
+    const doc = frame.contentDocument;
+    if (importing()) {
+        try {
+            if (imported.draft) {
+                showStatus(imported.draw(doc, styled.checked));
+            } else {
+                doc.getElementById('layout-styles').textContent = '';
+                doc.body.classList.remove('imported-layout');
+                doc.body.replaceChildren();
+                showStatus('Choose an XML and CSS file, then select Load files.');
+            }
+        } catch (error) {
+            showStatus(error.message, true);
         }
         return;
     }
-    const element = target.ownerDocument.createElement(tag);
-    const id = node.getAttribute('id');
-    if (id) element.id = id;
-    element.className = node.getAttribute('class') ?? '';
-    const state = Object.hasOwn(panels, id) ? panels[id] : {};
-    if (state.shown) element.classList.add('shown');
-    if (state.selected) element.classList.add('selected');
-    if (state.mouse) element.classList.add('mouse');
-    if (state.disabled) element.classList.add('disabled');
-    if (tag === 'button' && !controls().mouse) element.tabIndex = -1;
-    if (tag === 'label') {
-        const value = node.getAttribute('text') ?? '';
-        element.textContent = value.replaceAll('{s:value}', state.text ?? '');
-    }
-    target.append(element);
-    for (const child of node.children) convert(child, element, panels);
-}
-
-function render(message) {
     if (!active || !sample) return;
-    const layout = new DOMParser().parseFromString(xml.value, 'application/xml');
-    const parseError = layout.querySelector('parsererror');
-    if (parseError || layout.documentElement.localName !== 'root') {
-        showStatus(parseError?.textContent.trim() ?? 'The XML root element must be <root>.', true);
+    let layout;
+    try {
+        layout = parseLayout(xml.value);
+    } catch (error) {
+        if (doc.body.classList.contains('imported-layout')) {
+            doc.getElementById('layout-styles').textContent = '';
+            doc.body.classList.remove('imported-layout');
+            doc.body.replaceChildren();
+        }
+        showStatus(error.message, true);
         return;
     }
-    const doc = frame.contentDocument;
-    const fragment = doc.createDocumentFragment();
     timerText = layout.getElementById('ggmc-timer')?.getAttribute('text') ?? '';
     const panels = samplePanels(submenu ?? sample);
-    for (const child of layout.documentElement.children) convert(child, fragment, panels);
-    doc.getElementById('layout-styles').textContent = styled.checked ? browserCss(css.value) : '';
-    doc.body.replaceChildren(fragment);
+    const { mouse } = controls();
+    drawLayout(doc, layout, styled.checked ? css.value : '', node => {
+        const id = node.getAttribute('id');
+        const state = Object.hasOwn(panels, id) ? panels[id] : {};
+        const className = [node.getAttribute('class') ?? '',
+            ...['shown', 'selected', 'mouse', 'disabled'].filter(key => state[key])].join(' ');
+        return {
+            className, focusable: mouse,
+            text: node.localName === 'Label' ?
+                (node.getAttribute('text') ?? '').replaceAll('{s:value}', state.text ?? '') : undefined,
+        };
+    }, { mapPreviewUrl });
     doc.getElementById('ggmc-menu')?.toggleAttribute('hidden', closed || sample.mode !== 'panorama' || sample.enabled === false);
     const draft = drafts.get(active);
     const state = sample.enabled === false ? 'This command is disabled in the configuration.' :
@@ -285,7 +297,7 @@ function download(content, filename) {
 }
 
 function canInteract() {
-    return sample?.mode === 'panorama' && sample.enabled !== false && !closed;
+    return !importing() && sample?.mode === 'panorama' && sample.enabled !== false && !closed;
 }
 
 function runAction(action, row) {
@@ -382,7 +394,7 @@ configForm.addEventListener('submit', event => event.preventDefault());
 configForm.addEventListener('change', event => {
     if (event.target.closest('[data-config-section]')) updateConfig();
 });
-document.querySelector('#save-config').addEventListener('click', () => {
+saveConfig.addEventListener('click', () => {
     if (!configForm.reportValidity()) return;
     const exported = configuration.read();
     const keys = Object.keys(actions).map(name => exported.MenuSettings[name]);
@@ -394,7 +406,59 @@ document.querySelector('#save-config').addEventListener('click', () => {
 });
 poolSelect.addEventListener('change', resetScenario);
 template.addEventListener('change', () => loadTemplate(template.value));
-refresh.addEventListener('click', () => loadTemplate(template.value, true));
+refresh.addEventListener('click', () => {
+    if (!importing()) {
+        loadTemplate(template.value, true);
+        return;
+    }
+    ++loadVersion;
+    imported.reset();
+    setEditors(imported.draft);
+    render();
+});
+mode.addEventListener('change', () => {
+    ++loadVersion;
+    const showImport = importing();
+    styled.checked = applyCss[mode.value];
+    configForm.hidden = saveConfig.hidden = showImport;
+    importPanel.hidden = !showImport;
+    refresh.title = showImport ? 'Restore the imported XML and CSS and reset the preview' :
+        'Reload the current template and discard its draft, then restart the scenario';
+    template.disabled = !templates;
+    if (showImport) {
+        setEditors(imported.draft);
+        render();
+    } else if (active) {
+        setEditors(drafts.get(active));
+        resetScenario();
+    } else if (templates && template.value) {
+        resetScenario();
+        loadTemplate(template.value);
+    } else {
+        setEditors();
+        frame.contentDocument.getElementById('layout-styles').textContent = '';
+        frame.contentDocument.body.replaceChildren();
+        showStatus('No MapChooser templates are available.', true);
+    }
+});
+layoutFiles.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!importing()) return;
+    const xmlFile = layoutFiles.querySelector('#layout-xml').files[0];
+    const cssFile = layoutFiles.querySelector('#layout-css').files[0];
+    if (!xmlFile || !cssFile) return;
+    const version = ++loadVersion;
+    try {
+        const [xmlSource, cssSource] = await Promise.all([xmlFile.text(), cssFile.text()]);
+        if (version !== loadVersion) return;
+        imported.open({ xml: xmlSource, css: cssSource, xmlName: xmlFile.name, cssName: cssFile.name });
+        layoutFiles.reset();
+        setEditors(imported.draft);
+        render();
+    } catch (error) {
+        if (version === loadVersion) showStatus(error.message, true);
+    }
+});
 preset.addEventListener('change', async () => {
     const suggested = preset.value === 'maps' ? 'admin_template.xml' : 'map_votes_template.xml';
     resetScenario();
@@ -403,44 +467,57 @@ preset.addEventListener('change', async () => {
         await loadTemplate(suggested);
     }
 });
-styled.addEventListener('change', () => render());
+styled.addEventListener('change', () => {
+    applyCss[mode.value] = styled.checked;
+    render();
+});
 for (const editor of [xml, css]) {
     editor.addEventListener('input', () => {
-        drafts.get(active)[editor.id] = editor.value;
+        const draft = importing() ? imported.draft : drafts.get(active);
+        if (!draft) return;
+        draft[editor.id] = editor.value;
         render();
     });
 }
-saveXml.addEventListener('click', () => download(xml.value, active));
-saveCss.addEventListener('click', () => download(css.value, drafts.get(active)?.cssName));
+saveXml.addEventListener('click', () => download(xml.value, importing() ? imported.draft?.xmlName : active));
+saveCss.addEventListener('click', () => download(css.value,
+    importing() ? imported.draft?.cssName : drafts.get(active)?.cssName));
 document.addEventListener('keydown', handleKey);
 
+await frameReady;
+setEditors();
+mode.disabled = false;
+frame.contentDocument.addEventListener('keydown', handleKey);
+frame.contentDocument.addEventListener('click', event => {
+    if (importing() || !controls().mouse) return;
+    const button = event.target.closest('button')?.id;
+    const row = button?.match(/^ggmc-row-([0-5])$/);
+    if (row) runAction('select', Number(row[1]));
+    else if (['ggmc-prev', 'ggmc-next', 'ggmc-back', 'ggmc-close'].includes(button)) runAction(button.slice(5));
+    frame.contentWindow.focus();
+});
+let previousTime;
+setInterval(() => {
+    if (!canInteract()) return;
+    const time = secondsRemaining();
+    if (time === previousTime) return;
+    previousTime = time;
+    if (time === null) return;
+    const doc = frame.contentDocument;
+    const timer = doc.getElementById('ggmc-timer');
+    if (timer) timer.textContent = timerText.replaceAll('{s:value}', String(time));
+    if (time === 0) render();
+}, 250);
+
 try {
-    [templates] = await Promise.all([getJson('./templates.json'), frameReady]);
+    templates = await getJson('./templates.json');
     const names = Object.keys(templates);
     if (!names.length) throw new Error('No Panorama XML templates were found.');
     template.replaceChildren(...names.map(name => new Option(name, name)));
-    frame.contentDocument.addEventListener('keydown', handleKey);
-    frame.contentDocument.addEventListener('click', event => {
-        if (!controls().mouse) return;
-        const button = event.target.closest('button')?.id;
-        const row = button?.match(/^ggmc-row-([0-5])$/);
-        if (row) runAction('select', Number(row[1]));
-        else if (['ggmc-prev', 'ggmc-next', 'ggmc-back', 'ggmc-close'].includes(button)) runAction(button.slice(5));
-        frame.contentWindow.focus();
-    });
-    resetScenario();
-    let previousTime;
-    setInterval(() => {
-        const time = secondsRemaining();
-        if (time === previousTime) return;
-        previousTime = time;
-        if (time === null || !canInteract()) return;
-        const doc = frame.contentDocument;
-        const timer = doc.getElementById('ggmc-timer');
-        if (timer) timer.textContent = timerText.replaceAll('{s:value}', String(time));
-        if (time === 0) render();
-    }, 250);
-    await loadTemplate(template.value);
+    if (!importing()) {
+        resetScenario();
+        await loadTemplate(template.value);
+    }
 } catch (error) {
-    showStatus(error.message, true);
+    if (!importing()) showStatus(error.message, true);
 }
