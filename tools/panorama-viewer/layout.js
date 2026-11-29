@@ -67,7 +67,7 @@ function browserCss(source, mapPreviewUrl, imported) {
         .replace(/text-shadow\s*:\s*([-\d.]+px\s+[-\d.]+px\s+[-\d.]+px)\s+[\d.]+\s+/gi,
             'text-shadow: $1 ')
         .replace(/url\(\s*["']?s2r:\/\/panorama\/images\/hud\/armor\.vsvg["']?\s*\)/gi,
-            'linear-gradient(160deg, #476574, #233c49)')
+            'url("' + new URL('./armour-outline.svg', import.meta.url).href + '")')
         .replace(/url\(\s*["']?s2r:\/\/[^)]+\)/gi, 'none');
 }
 

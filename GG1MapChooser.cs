@@ -2294,6 +2294,8 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         if (GlobalWASDMenu is PanoramaMenu panorama)
         {
             var deadline = Server.CurrentTime + timeToMapVote;
+            ConfigMapsInVote = Math.Clamp(ConfigMapsInVote, 1, PanoramaMenuManager.MapVoteLimit);
+            panorama.IsMapVote = true;
             panorama.TitleText = player => PanoramaText(player, "choose.map");
             panorama.ItemText = (player, option) => option.Key is "extend.map" or "novote.line"
                 ? PanoramaText(player, option.Key) : option.OptionDisplay ?? "";

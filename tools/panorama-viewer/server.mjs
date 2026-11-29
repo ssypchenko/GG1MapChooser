@@ -6,6 +6,7 @@ const layouts = new URL('layout/custom_game/', panorama);
 const styles = new URL('styles/custom_game/', panorama);
 const staticFiles = new Map([
     ['/', [new URL('index.html', import.meta.url), 'text/html; charset=utf-8']],
+    ['/armour-outline.svg', [new URL('armour-outline.svg', import.meta.url), 'image/svg+xml']],
     ['/viewer.css', [new URL('viewer.css', import.meta.url), 'text/css']],
     ['/viewer.js', [new URL('viewer.js', import.meta.url), 'text/javascript']],
     ['/config.js', [new URL('config.js', import.meta.url), 'text/javascript']],

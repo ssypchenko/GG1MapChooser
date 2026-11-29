@@ -83,6 +83,11 @@ for (const splitter of workspace.querySelectorAll('[data-split]')) {
 
 const drafts = new Map();
 const rows = 6;
+const mapVoteLimit = 5;
+const extraVoteOptions = new Map([
+    ['ggmc-vote-skip', 'No Vote'],
+    ['ggmc-vote-extend', 'Extend Map'],
+]);
 const backgroundUrl = new URL('./preview-background.png', import.meta.url).href;
 const mapPreviewUrl = new URL('./default.png', import.meta.url).href;
 let templates;
@@ -111,7 +116,8 @@ const frameReady = new Promise(resolve => {
         'body:where(:not(.imported-layout)) > .ggmc-screen { display: grid; min-height: 100%;' +
         'grid-template: minmax(0, 1fr) / minmax(0, 1fr); }' +
         importedLayoutStyles + '</style><style id="layout-styles"></style>' +
-        '<style>:where(body:not(.imported-layout)) #ggmc-menu { margin-left: 4vw; align-self: center; }</style>' +
+        '<style>:where(body:not(.imported-layout)) #ggmc-menu:not(.ggmc-map-vote) { margin-left: 4vw; align-self: center; }' +
+        ':where(body:not(.imported-layout)) #ggmc-menu.ggmc-map-vote { justify-self: center; }</style>' +
         '<body></body></html>';
 });
 
@@ -179,11 +185,12 @@ function resetScenario() {
         sample = { title: 'Choose map:', items: pool, previews: true,
             mode: settings.NominationsMenuMode, enabled: settings.AllowNominate };
     } else {
+        const maps = pool.slice(0, Math.max(1, Math.min(mapVoteLimit, settings.MapsInVote)));
         sample = { title: 'Choose map:', items: [
+            ...maps,
             ...(settings.IncludeNoVote ? ['No Vote'] : []),
             ...(settings.ExtendMapInVote ? ['Extend Map'] : []),
-            ...pool.slice(0, settings.MapsInVote),
-        ], previews: true, mode: settings.EndMapVoteMenuMode, enabled: config.RTVSettings.AllowRTV };
+        ], mapCount: maps.length, previews: true, mode: settings.EndMapVoteMenuMode, enabled: config.RTVSettings.AllowRTV };
     }
     voteDeadline = preset.value === 'rtv' ? Date.now() + settings.VotingTime * 1000 : null;
     render();
@@ -197,14 +204,19 @@ function locked() {
     return selectedVote !== -1 || secondsRemaining() === 0;
 }
 
+function showingMapVote() {
+    return preset.value === 'rtv' && active === 'map_votes_template.xml';
+}
+
 function samplePanels(current) {
-    const pageStart = Math.floor(selection / rows) * rows;
+    const mapVote = showingMapVote();
+    const pageStart = mapVote ? 0 : Math.floor(selection / rows) * rows;
     const { keyboard, mouse } = controls();
     const keys = config.MenuSettings;
     const timer = secondsRemaining();
     const hint = '[' + keys.Exit + '] Exit';
     const panels = {
-        'ggmc-menu': { shown: true, mouse },
+        'ggmc-menu': { shown: true, mouse, 'ggmc-map-vote': mapVote },
         'ggmc-title': { text: current.title },
         'ggmc-timer': { text: String(timer ?? ''), shown: timer !== null },
         'ggmc-controls': { text: locked() ? hint :
@@ -213,20 +225,28 @@ function samplePanels(current) {
         'ggmc-close': { shown: mouse },
         'ggmc-back': { shown: mouse && Boolean(submenu) && !locked() },
         'ggmc-prev': { shown: mouse && pageStart > 0 && !locked() },
-        'ggmc-next': { shown: mouse && pageStart + rows < current.items.length && !locked() },
+        'ggmc-next': { shown: !mapVote && mouse && pageStart + rows < current.items.length && !locked() },
         'ggmc-close-label': { text: 'Exit' },
         'ggmc-back-label': { text: 'Back' },
     };
-    for (let index = 0; index < rows; index++) {
-        const itemIndex = pageStart + index;
+    function itemPanel(id, itemIndex) {
         const name = current.items[itemIndex];
-        const id = 'ggmc-row-' + index;
         const showCount = timer !== null && keys.DisplayVotesCount && Boolean(name);
         panels[id] = { shown: Boolean(name), selected: keyboard && itemIndex === selection, disabled: locked() };
         panels[id + '-name'] = { text: name ?? '' };
         panels[id + '-count'] = { text: itemIndex === selectedVote ? '1' : '0', shown: showCount };
+        return name;
+    }
+    for (let index = 0; index < rows; index++) {
+        const id = 'ggmc-row-' + index;
+        const name = itemPanel(id, mapVote && index >= current.mapCount ? -1 : pageStart + index);
         panels[id + '-preview'] = { shown: Boolean(name && current.previews && keys.ShowMapThumbnails &&
             name !== 'No Vote' && name !== 'Extend Map') };
+    }
+    if (mapVote) {
+        panels['ggmc-vote-extras'] = { shown: current.items.length > current.mapCount };
+        for (const [id, label] of extraVoteOptions)
+            itemPanel(id, current.items.indexOf(label, current.mapCount));
     }
     return panels;
 }
@@ -268,7 +288,7 @@ function render(message) {
         const id = node.getAttribute('id');
         const state = Object.hasOwn(panels, id) ? panels[id] : {};
         const className = [node.getAttribute('class') ?? '',
-            ...['shown', 'selected', 'mouse', 'disabled'].filter(key => state[key])].join(' ');
+            ...['shown', 'selected', 'mouse', 'disabled', 'ggmc-map-vote'].filter(key => state[key])].join(' ');
         return {
             className, focusable: mouse,
             text: node.localName === 'Label' ?
@@ -309,10 +329,12 @@ function runAction(action, row) {
     }
     if (locked()) return;
     const current = submenu ?? sample;
-    const pageStart = Math.floor(selection / rows) * rows;
+    const mapVote = showingMapVote();
+    const pageStart = mapVote ? 0 : Math.floor(selection / rows) * rows;
     if (action === 'up' || action === 'down') {
         selection = (selection + current.items.length + (action === 'up' ? -1 : 1)) % current.items.length;
     } else if (action === 'prev' || action === 'next') {
+        if (mapVote) return;
         selection = Math.max(0, Math.min(current.items.length - 1, pageStart + (action === 'prev' ? -rows : rows)));
     } else if (action === 'back' && submenu) {
         submenu = null;
@@ -492,7 +514,10 @@ frame.contentDocument.addEventListener('click', event => {
     if (importing() || !controls().mouse) return;
     const button = event.target.closest('button')?.id;
     const row = button?.match(/^ggmc-row-([0-5])$/);
-    if (row) runAction('select', Number(row[1]));
+    const extra = extraVoteOptions.get(button);
+    const mapVote = showingMapVote();
+    if (row && (!mapVote || Number(row[1]) < sample.mapCount)) runAction('select', Number(row[1]));
+    else if (mapVote && extra) runAction('select', sample.items.indexOf(extra, sample.mapCount));
     else if (['ggmc-prev', 'ggmc-next', 'ggmc-back', 'ggmc-close'].includes(button)) runAction(button.slice(5));
     frame.contentWindow.focus();
 });

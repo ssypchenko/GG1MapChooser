@@ -15,6 +15,7 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
     internal const string Maps = "map_votes_template";
     internal const string Admin = "admin_template";
     private const int Rows = 6;
+    internal const int MapVoteLimit = 5;
     private const string Root = "ggmc-menu";
 
     private sealed class Owner(PanoramaMenuManager manager) : IPanoramaOwner
@@ -80,7 +81,27 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
         }
     }
 
-    private sealed record Page(PanoramaMenuDefinition Menu, IWasdMenu? Legacy, int Position = 0, int Start = 0);
+    private sealed record Page(PanoramaMenuDefinition Menu, IWasdMenu? Legacy, int Position = 0, int Start = 0)
+    {
+        internal bool IsMapVote => Legacy is PanoramaMenu { IsMapVote: true };
+
+        internal int ItemIndexForRow(int row)
+        {
+            int index = Start + row;
+            int limit = IsMapVote ? MapVoteLimit : Rows;
+            return row >= 0 && row < limit && index < Menu.Items.Count &&
+                (!IsMapVote || !IsExtraVoteOption(Menu.Items[index].Key)) ? index : -1;
+        }
+
+        internal int FindItem(string key)
+        {
+            for (int index = 0; index < Menu.Items.Count; index++)
+                if (Menu.Items[index].Key == key)
+                    return index;
+
+            return -1;
+        }
+    }
 
     private sealed class MenuView(Owner owner, CCSPlayerController player, Page page)
     {
@@ -420,7 +441,10 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
     {
         var adapter = legacy as PanoramaMenu;
         bool thumbnails = adapter?.ShowMapPreviews == true && plugin.Config.MenuSettings.ShowMapThumbnails;
-        var items = (legacy.Options ?? []).Select(option =>
+        IEnumerable<IWasdMenuOption> options = legacy.Options ?? [];
+        if (adapter?.IsMapVote == true)
+            options = options.OrderBy(option => IsExtraVoteOption(option.Key));
+        var items = options.Select(option =>
         {
             string? preview = null;
             if (thumbnails && option.Key is { } key && key is not ("extend.map" or "novote.line" or "ggmc.stop"))
@@ -448,6 +472,8 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
             SecondsRemaining = adapter?.SecondsRemaining
         };
     }
+
+    private static bool IsExtraVoteOption(string? key) => key is "novote.line" or "extend.map";
 
     private void Push(MenuView view, PanoramaMenuDefinition menu, IWasdMenu? legacy = null)
     {
@@ -513,7 +539,7 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
 
         int last = page.Menu.Items.Count - 1;
         position = byPage ? Math.Clamp(position, 0, last) : (position + last + 1) % (last + 1);
-        int start = position / Rows * Rows;
+        int start = page.IsMapVote ? 0 : position / Rows * Rows;
         if (page.Position == position)
             return;
 
@@ -541,9 +567,14 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
         {
             var page = view.Current;
             item.Selected?.Invoke(view.Player, item.Key);
-            if (Find(view.Player) == view && view.Current == page &&
-                page.Legacy?.Options?.ElementAtOrDefault(index)?.PostSelectAction == PostSelectAction.Close)
-                Close(view);
+            if (Find(view.Player) == view && view.Current == page)
+            {
+                var options = page.Legacy?.Options;
+                var legacy = page.IsMapVote ? options?.FirstOrDefault(option => option.Key == item.Key) :
+                    options?.ElementAtOrDefault(index);
+                if (legacy?.PostSelectAction == PostSelectAction.Close)
+                    Close(view);
+            }
         }
     }
 
@@ -559,17 +590,23 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
                 {
                     case "ggmc-close": Close(view); return;
                     case "ggmc-back": Back(view); return;
-                    case "ggmc-prev" when view.Current.Start > 0:
+                    case "ggmc-vote-skip" when view.Current.IsMapVote:
+                        Select(view, view.Current.FindItem("novote.line"));
+                        return;
+                    case "ggmc-vote-extend" when view.Current.IsMapVote:
+                        Select(view, view.Current.FindItem("extend.map"));
+                        return;
+                    case "ggmc-prev" when !view.Current.IsMapVote && view.Current.Start > 0:
                         Move(view, view.Current.Start - Rows, true);
                         return;
-                    case "ggmc-next" when view.Current.Start + Rows < view.Current.Menu.Items.Count:
+                    case "ggmc-next" when !view.Current.IsMapVote && view.Current.Start + Rows < view.Current.Menu.Items.Count:
                         Move(view, view.Current.Start + Rows, true);
                         return;
                 }
                 const string row = "ggmc-row-";
                 if (button.StartsWith(row, StringComparison.Ordinal) &&
-                    int.TryParse(button.AsSpan(row.Length), out int index) && index is >= 0 and < Rows)
-                    Select(view, view.Current.Start + index);
+                    int.TryParse(button.AsSpan(row.Length), out int index))
+                    Select(view, view.Current.ItemIndexForRow(index));
                 return;
             }
 
@@ -613,18 +650,16 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
         }
         Class("ggmc-controls", "shown", view.Keyboard);
         Class(Root, "mouse", view.Mouse);
+        Class(Root, "ggmc-map-vote", page.IsMapVote);
         Class("ggmc-back", "shown", view.Mouse && !view.ChoiceLocked && !view.Finished && view.Parents.Count > 0);
         Class("ggmc-close", "shown", view.Mouse);
         Class("ggmc-prev", "shown", view.Mouse && !view.ChoiceLocked && !view.Finished && page.Start > 0);
-        Class("ggmc-next", "shown", view.Mouse && !view.ChoiceLocked && !view.Finished && page.Start + Rows < menu.Items.Count);
+        Class("ggmc-next", "shown", !page.IsMapVote && view.Mouse && !view.ChoiceLocked && !view.Finished && page.Start + Rows < menu.Items.Count);
         int? seconds = view.Finished ? 0 : menu.SecondsRemaining?.Invoke();
         Text("ggmc-timer", seconds?.ToString() ?? "");
         Class("ggmc-timer", "shown", menu.SecondsRemaining != null);
-        for (int row = 0; row < Rows; ++row)
+        void PaintItem(string id, int index, PanoramaMenuItem? item)
         {
-            int index = page.Start + row;
-            var item = index < menu.Items.Count ? menu.Items[index] : null;
-            string id = $"ggmc-row-{row}";
             Class(id, "shown", item != null);
             Class(id, "selected", item != null && view.Keyboard && index == page.Position);
             Class(id, "disabled", item == null || view.Finished || view.ChoiceLocked || item.IsAvailable?.Invoke(player) == false);
@@ -632,6 +667,14 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
             var count = item?.Count?.Invoke();
             Text(id + "-count", count?.ToString() ?? "");
             Class(id + "-count", "shown", count.HasValue);
+        }
+
+        for (int row = 0; row < Rows; ++row)
+        {
+            int index = page.ItemIndexForRow(row);
+            var item = index >= 0 ? menu.Items[index] : null;
+            string id = $"ggmc-row-{row}";
+            PaintItem(id, index, item);
             if (menu.Template != Maps)
                 continue;
             var preview = item?.PreviewClass;
@@ -643,6 +686,14 @@ internal sealed class PanoramaMenuManager(MapChooser plugin) : IPanoramaMenuMana
             if (preview != null)
                 Class(id + "-preview", preview, true);
             view.Previews[row] = preview;
+        }
+        if (page.IsMapVote)
+        {
+            int skip = page.FindItem("novote.line");
+            int extend = page.FindItem("extend.map");
+            Class("ggmc-vote-extras", "shown", skip >= 0 || extend >= 0);
+            PaintItem("ggmc-vote-skip", skip, skip >= 0 ? menu.Items[skip] : null);
+            PaintItem("ggmc-vote-extend", extend, extend >= 0 ? menu.Items[extend] : null);
         }
         Class(Root, "shown", true);
     }

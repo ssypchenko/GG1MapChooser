@@ -90,6 +90,11 @@ classes from map texture URIs. Display text is localised by the calling
 plugin per player. Refresh a definition after changing its dynamic data,
 for example a count supplied by a delegate.
 
+MapChooser applies `ggmc-map-vote` to its public map votes. The class places up
+to five map cards at the top of the screen. The optional `ggmc-vote-skip` and
+`ggmc-vote-extend` buttons share a separate column. Map lists for nominations
+and administrative selection use the same row IDs in a vertical layout.
+
 ## Arbitrary panels
 
 Supply the XML resource and a panel ID. The panel starts hidden in CSS and
