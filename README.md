@@ -238,7 +238,7 @@ Panorama uses the existing titles, movement settings, and menu bindings. For nex
 
 Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` next to `GG1MapChooser.json` to map keys from `GGMCmaps.json` to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
 
-When preparing addon resources, put overrides named after the map in `panorama/images/custom_game/mappreview/manualy/`. The scripts check that directory first, then `mappreview/`, and use `mappreview/default.vtex` as the placeholder. Use `PREVIEWS` to point Make at an existing addon's `mappreview/` directory. [Preview scripts guide](scripts/README.md)
+When preparing addon resources, use a flat folder of images named after map keys. The preparation script uses a matching local image first, requests a Workshop preview only when the local image is missing, then uses the shared placeholder if no image is available. It rebuilds every `.vtex` descriptor for `panorama/images/custom_game/mappreview/`. [Preview scripts guide](scripts/README.md)
 
 <h3>Nomination Cooldown</h3>
 <p>When <code>VoteSettings.RememberNominatedMaps</code> is greater than <code>0</code>, nominated maps from completed votes are added to a recent nomination cooldown list. Maps in this list cannot be nominated again and are shown as disabled entries in nomination menus.</p>
@@ -382,12 +382,11 @@ When preparing addon resources, put overrides named after the map in `panorama/i
 <h2>Plugin Compilation</h2>
 
 1. Install the .NET 10 SDK and place the [ggmcAPI](https://github.com/ssypchenko/ggmcAPI) checkout at `../ggmcAPI`. Run `make plugin` to build the plugin into `dist/GG1MapChooser/`.
-2. Prepare preview sources with one command. Use `make fetch_ftp` with the FTP settings from `.env.example`, `make fetch_workshop MAP_LIST=path/to/maps.json`, or `make fetch_local MAPS=path/to/game/csgo/maps`.
-3. Merge the generated `dist/map-previews/Panorama/panorama/` directory into the content root of your existing CS2 addon. Compile the addon with CS2 Workshop Tools on Windows and publish it to Workshop using your existing workflow.
-4. For a local check, mount that addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Copy the generated `GG1MapPreviews.json` next to the plugin config. Run `ggmc_mapvote_start 45` in the server console. Verify counts with `DisplayVotesCount` enabled and disabled, check an unknown map with thumbnails enabled, and confirm that disabling thumbnails collapses the column. Check the same vote with `wasd` and `chat`.
-5. Install the plugin build and preview mapping on the target server manually. The scripts produce local artifacts and use FTP for reads.
+2. Prepare the two resource files from the server's `GGMCmaps.json` and a folder of existing map images: `make pack_panorama MAP_LIST=path/to/GGMCmaps.json PREVIEWS=path/to/mapPreviews`.
+3. Extract the generated `dist/ggmc-panorama.zip` into the content root of your existing CS2 addon. The ZIP has `panorama/` at its root. Compile the addon with CS2 Workshop Tools on Windows and publish it to Workshop using your existing workflow.
+4. Copy the separate `dist/GG1MapPreviews.json` next to the plugin config on the server. For a local check, mount the updated addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Run `ggmc_mapvote_start 45` in the server console. Verify the images, placeholder, vote counts, and the `wasd` and `chat` modes.
 
-See the [preview scripts guide](scripts/README.md) for the output tree, the Workshop JSON input format, and manual installation paths.
+See the [preview scripts guide](scripts/README.md) for the input rules, output paths, and installation steps.
 
 <h2>Plugin APIs</h2>
 <p>The plugin exposes these capabilities to other plugins.</p>
