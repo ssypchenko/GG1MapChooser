@@ -1,0 +1,146 @@
+.ggmc-screen { width: 100%; height: 100%; }
+#ggmc-menu {
+    width: 570px;
+    visibility: collapse;
+    vertical-align: center;
+    margin-left: 70px;
+    padding: 18px;
+    flow-children: down;
+    background-color: #101924f7;
+    border: 1px solid #425670;
+    border-radius: 12px;
+}
+#ggmc-menu.shown { visibility: visible; }
+.ggmc-header, .ggmc-footer { width: 100%; flow-children: right; }
+.ggmc-header { margin-bottom: 12px; }
+#ggmc-title { width: fill-parent-flow(1); color: #eef5ff; font-size: 28px; font-weight: bold; }
+#ggmc-timer { visibility: collapse; min-width: 48px; color: #f5c984; font-size: 26px; text-align: right; }
+#ggmc-timer.shown { visibility: visible; }
+.ggmc-items { width: 100%; flow-children: down; }
+.ggmc-row {
+    min-height: 65px;
+    visibility: collapse;
+    width: 100%;
+    margin-bottom: 5px;
+    padding: 8px 10px;
+    flow-children: right;
+    background-color: #202e40;
+    border-left: 3px solid #425670;
+    border-radius: 6px;
+}
+.ggmc-row.shown { visibility: visible; }
+.ggmc-row.selected, #ggmc-menu.mouse .ggmc-row:hover { background-color: #314c66; border-left: 3px solid #f5a142; }
+.ggmc-card-caption { vertical-align: center; flow-children: right; }
+#ggmc-menu:not(.ggmc-map-vote) .ggmc-card-caption { width: fill-parent-flow(1); }
+.ggmc-name { width: fill-parent-flow(1); vertical-align: center; color: #eef5ff; font-size: 20px; }
+.ggmc-row.disabled .ggmc-name { color: #91a1b1; }
+.ggmc-count { visibility: collapse; min-width: 46px; vertical-align: center; text-align: right; color: #f5c984; font-size: 20px; }
+.ggmc-count.shown { visibility: visible; }
+.ggmc-nav { visibility: collapse; margin-right: 6px; padding: 5px 12px; background-color: #314658; border-radius: 5px; }
+.ggmc-nav.shown { visibility: visible; }
+.ggmc-nav:hover { background-color: #456783; }
+.ggmc-nav Label { color: #eef5ff; font-size: 19px; }
+#ggmc-controls { visibility: collapse; width: 100%; margin-top: 8px; color: #a7bfd7; font-size: 17px; }
+#ggmc-controls.shown { visibility: visible; }
+
+.map-preview {
+    visibility: collapse;
+    width: 88px;
+    height: 50px;
+    vertical-align: center;
+    margin-right: 12px;
+    background-image: url("s2r://panorama/images/custom_game/mappreview/default.vtex");
+    background-size: cover;
+    border-radius: 4px;
+}
+.map-preview.shown { visibility: visible; }
+
+#ggmc-menu.ggmc-map-vote {
+    width: 94%;
+    max-width: 1440px;
+    horizontal-align: center;
+    vertical-align: top;
+    margin: 56px 0px 0px 0px;
+    padding: 12px 16px;
+    background-color: #101924e8;
+}
+
+.ggmc-map-vote .ggmc-header { margin-bottom: 8px; }
+.ggmc-map-vote #ggmc-title { font-size: 24px; }
+
+.ggmc-map-vote .ggmc-items {
+    flow-children: right;
+}
+
+.ggmc-map-vote .ggmc-row {
+    width: fill-parent-flow(1);
+    max-width: 240px;
+    margin: 0px 4px 0px 4px;
+    padding: 4px;
+    flow-children: down;
+    border: 2px solid #425670;
+}
+
+.ggmc-map-vote .ggmc-row.selected,
+#ggmc-menu.ggmc-map-vote.mouse .ggmc-row:hover {
+    border: 2px solid #f5a142;
+}
+
+.ggmc-map-vote .map-preview {
+    width: 100%;
+    height: 112px;
+    margin: 0px;
+}
+
+.ggmc-map-vote .ggmc-card-caption {
+    width: 100%;
+    padding: 6px 4px 3px 4px;
+}
+
+.ggmc-map-vote .ggmc-name {
+    font-size: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: clip;
+}
+
+.ggmc-map-vote .ggmc-count {
+    min-width: 0px;
+    margin-left: 4px;
+    font-size: 18px;
+}
+
+.ggmc-map-vote .ggmc-footer { margin-top: 6px; }
+
+.ggmc-vote-extras {
+    visibility: collapse;
+    width: 17%;
+    max-width: 200px;
+    vertical-align: center;
+    margin-left: 8px;
+    flow-children: down;
+}
+
+.ggmc-map-vote .ggmc-vote-extras.shown { visibility: visible; }
+
+.ggmc-vote-option {
+    visibility: collapse;
+    width: 100%;
+    min-height: 42px;
+    margin: 4px 0px;
+    padding: 6px 8px;
+    flow-children: right;
+    background-color: #172432;
+    border: 2px solid #425670;
+    border-radius: 6px;
+}
+
+.ggmc-vote-option.shown { visibility: visible; }
+
+.ggmc-vote-option.selected,
+#ggmc-menu.mouse .ggmc-vote-option:hover {
+    background-color: #314c66;
+    border-color: #f5a142;
+}
+
+.ggmc-vote-option.disabled .ggmc-name { color: #91a1b1; }

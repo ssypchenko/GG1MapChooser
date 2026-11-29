@@ -54,7 +54,7 @@ public class WasdMenuPlayer
                 strSelect = Localizer["menu.select"];
                 strMove = Localizer["menu.move"];
                 strExit = Localizer["menu.exit"];
-                strBack = Localizer["menu.back"];
+                strBack = Localizer["menu.go_back"];
             }
             bottomMenuLine = $"<font color='#ff3333' class='fontSize-sm'>{strMove}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.ScrollUp}/{_plugin.Config.MenuSettings.ScrollDown}]<font color='#FFFFFF'>|<font color='#ff3333' class='fontSize-m'>{strSelect}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.Choose}]<font color='#FFFFFF'>|<font color='#ff3333'>{strExit}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.Exit}]</font><br>";
             bottomSubMenuLine = $"<font color='#ff3333' class='fontSize-sm'>{strSelect}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.Choose}]<font color='#FFFFFF'>|<font color='#ff3333' class='fontSize-m'>{strBack}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.Back}]<font color='#FFFFFF'>|<font color='#ff3333'>{strExit}:<font color='#f5a142'>[{_plugin.Config.MenuSettings.Exit}]</font><br>";
@@ -65,16 +65,21 @@ public class WasdMenuPlayer
         if (menu == null)
         {
             CurrentChoice = null;
+            if (CenterHtml.Length != 0 && player is { IsValid: true } controller)
+                controller.PrintToCenterHtml(" ");
             CenterHtml = "";
             if (MainMenu != null && MainMenu.FreezePlayer && player != null)
             {
                 player.UnFreeze();
             }
             MainMenu = null;
+            if (player != null)
+                _plugin.wASDMenu.ClearButtons(player.Slot);
+            _plugin.KeyboardMenusChanged();
             return;
         }
         MainMenu = menu;
-        VisibleOptions = menu.Title != "" ? 4 : 5;
+        VisibleOptions = GetVisibleOptions(menu);
         CurrentChoice = MainMenu.Options?.First;
         MenuStart = CurrentChoice;
         
@@ -89,6 +94,13 @@ public class WasdMenuPlayer
             player.ExecuteClientCommand("play Ui/buttonrollover.vsnd_c");
         }
         UpdateCenterHtml();
+        _plugin.KeyboardMenusChanged();
+    }
+
+    internal void PresentCenterHtml()
+    {
+        if (CenterHtml.Length != 0 && player is { IsValid: true } controller)
+            controller.PrintToCenterHtml(CenterHtml);
     }
 
     public void OpenSubMenu(IWasdMenu? menu)
@@ -105,7 +117,7 @@ public class WasdMenuPlayer
             return;
         }
 
-        VisibleOptions = menu.Title != "" ? 4 : 5;
+        VisibleOptions = GetVisibleOptions(menu);
         CurrentChoice = menu.Options?.First;
         MenuStart = CurrentChoice;
         if (_plugin.Config.MenuSettings.SoundInMenu && player != null)
@@ -124,12 +136,13 @@ public class WasdMenuPlayer
             return;
         }
 
-        VisibleOptions = menu.Value.Parent?.Title != "" ? 4 : 5;
+        VisibleOptions = GetVisibleOptions(menu.Value.Parent);
         CurrentChoice = menu;
-        if (CurrentChoice.Value.Index >= 5 )
+        const int pageSize = 5;
+        if (CurrentChoice.Value.Index >= pageSize)
         {
             MenuStart = CurrentChoice;
-            for (int i = 0; i < 4; i++)
+            for (int i = 1; i < pageSize; i++)
             {
                 MenuStart = MenuStart?.Previous;
             }
@@ -252,10 +265,15 @@ public class WasdMenuPlayer
         UpdateCenterHtml();
     }
 
+    internal void RefreshOptions() => UpdateCenterHtml();
+
+    private static int GetVisibleOptions(IWasdMenu? menu) => menu?.Title != "" ? 4 : 5;
+
     public void UpdateCenterHtml()
     {
         if (CurrentChoice == null || MainMenu == null)
             return;
+
         StringBuilder builder = new StringBuilder();
         builder.AppendLine("<div>");
         int i = 0;
@@ -356,7 +374,7 @@ public static class CCSPlayerControllerExtensions
         }
         playerPawn.ChangeMovetype(MoveType_t.MOVETYPE_WALK);
     }
-    private static void ChangeMovetype(this CBasePlayerPawn pawn, MoveType_t movetype)
+    internal static void ChangeMovetype(this CBasePlayerPawn pawn, MoveType_t movetype)
     {
         pawn.MoveType = movetype;
         Schema.SetSchemaValue(pawn.Handle, "CBaseEntity", "m_nActualMoveType", movetype);

@@ -17,8 +17,8 @@
     <li><strong>Map Pools</strong> - Maps can be grouped into named pools. The active pool is used by RTV, map votes, admin votes, and automatic map changes.</li>
     <li><strong>Pool Voting</strong> - Players can vote to start a pool vote and then choose the active pool.</li>
     <li><strong>Low-Player Pool</strong> - A separate low-player map list can be used automatically when the server population is below the configured threshold.</li>
-    <li><strong>Menu Modes</strong> - Map votes, nominations, and pool votes can use <code>wasd</code>, <code>chat</code>, or <code>both</code> menu modes.</li>
-    <li><strong>Panorama Yes/No Vote</strong> - The admin "Vote to Change Map or Not" flow can use the native CS2 Panorama vote UI.</li>
+    <li><strong>Menu Modes</strong> - Map votes, nominations, and pool votes can use <code>wasd</code>, <code>chat</code>, or <code>panorama</code> menu modes.</li>
+    <li><strong>Native CS2 Yes/No Vote</strong> - Admins can ask players whether to change the map using the built-in CS2 vote.</li>
     <li><strong>Player Count Thresholds</strong> - Maps can define minimum and maximum player counts.</li>
     <li><strong>Map Display Names</strong> - Maps can have friendly names shown in menus and messages.</li>
     <li><strong>Map Weights</strong> - Random map selection can be weighted per map.</li>
@@ -114,10 +114,11 @@
     <li><code>MapsInVote</code> - Number of maps shown in a vote.</li>
     <li><code>VotesToWin</code> - Vote ratio required to win or start threshold-based actions. Example: <code>0.6</code> means 60%.</li>
     <li><code>AllowNominate</code> - Allows players to nominate maps.</li>
-    <li><code>NominationsMenuMode</code> - Nomination menu mode: <code>wasd</code>, <code>chat</code>, or <code>both</code>. Empty values fall back to <code>wasd</code>.</li>
-    <li><code>EndMapVoteMenuMode</code> - End-of-map vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>both</code>. Empty values fall back to <code>wasd</code>.</li>
-    <li><code>YesNoVotePanorama</code> - Enables native Panorama yes/no voting for the admin "Vote to Change Map or Not" flow.</li>
-    <li><code>PanoramaSFUIString</code> - SFUI string used by the Panorama yes/no vote.</li>
+    <li><code>NominationsMenuMode</code> - Nomination menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
+    <li><code>EndMapVoteMenuMode</code> - End-of-map vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
+    <li><code>YesNoCS2NativeVote</code> - Selects native CS2 voting for "Vote to Change Map or Not" when true and a chat menu when false. The existing <code>YesNoVotePanorama</code> key is read if the new key is absent.</li>
+    <li><code>PanoramaSFUIString</code> - SFUI string used by the native CS2 vote.</li>
+    <li><code>EndMapVoteKeepPanorama</code> - Keeps the Panorama map vote open after voting when true. Defaults to false.</li>
     <li><code>VotingTime</code> - Duration in seconds for map votes.</li>
     <li><code>ExtendMapInVote</code> - Adds the "Extend Map" option to map votes.</li>
     <li><code>ExtendMapTimeMinutes</code> - Number of minutes added when "Extend Map" wins.</li>
@@ -145,7 +146,7 @@
     <li><code>VotingTime</code> - Time in seconds for players to choose a pool after the pool vote menu opens.</li>
     <li><code>BlockBeforeMapVoteSeconds</code> - In time-limit mode, blocks pool voting when the scheduled map vote is this many seconds away or closer.</li>
     <li><code>BlockBeforeMapVoteRounds</code> - In round-wins mode, blocks pool voting when the scheduled map vote is this many rounds away or closer.</li>
-    <li><code>MenuMode</code> - Pool vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>both</code>. Empty values fall back to <code>wasd</code>.</li>
+    <li><code>MenuMode</code> - Pool vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
 </ul>
 
 <h4>WinDrawSettings</h4>
@@ -220,8 +221,24 @@
 <p>When active, normal map votes, RTV, and automatic random map changes use <code>LowPlayerMaps</code>. When the player count rises above the threshold, the plugin returns to the normal active pool.</p>
 
 <h3>Menu Modes</h3>
-<p><code>wasd</code> opens only the WASD HTML menu. <code>chat</code> or <code>chatmenu</code> opens only the CounterStrikeSharp chat menu. <code>both</code> opens both menu types at the same time; selecting in one closes the other. Empty or unknown values fall back to <code>wasd</code>.</p>
-<p>The admin "Vote to Change Map or Not" flow uses Panorama voting when <code>VoteSettings.YesNoVotePanorama</code> is true. In that case, <code>EndMapVoteMenuMode</code> does not apply to that yes/no vote.</p>
+<p><code>wasd</code> opens the standard HTML menu, <code>chat</code> or <code>chatmenu</code> opens the CounterStrikeSharp chat menu, and <code>panorama</code> uses the addon's Panorama resources. Voting and nomination settings retain the existing <code>both</code> mode for WASD and chat. Empty and unknown values fall back to <code>wasd</code>.</p>
+<p>The admin "Vote to Change Map or Not" flow uses <code>VoteSettings.YesNoCS2NativeVote</code> to choose native CS2 voting or chat. <code>EndMapVoteMenuMode</code> selects the interface for the next-map vote.</p>
+
+<h3>Panorama configuration</h3>
+
+| Setting | Menu | Supported modes |
+| --- | --- | --- |
+| `VoteSettings.EndMapVoteMenuMode` | Next-map vote, including RTV | `wasd`, `chat`, `both`, `panorama` |
+| `VoteSettings.NominationsMenuMode` | `!nominate` | `wasd`, `chat`, `both`, `panorama` |
+| `PoolVoteSettings.MenuMode` | Pool vote | `wasd`, `chat`, `both`, `panorama` |
+| `MenuSettings.MapChooserAdminMenu` | Administrative menus in `css_maps` | `wasd`, `panorama` |
+| `MenuSettings.PanoramaControlMode` | Input for GG1MapChooser Panorama menus | `wasd`, `mouse`, `both` |
+
+Panorama uses the existing titles, movement settings, and menu bindings. For next-map votes, `MenuSettings.DisplayVotesCount` controls the vote totals in both WASD and Panorama. Each menu keeps its existing count policy.
+
+Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` in `csgo/cfg`, next to `GGMCmaps.json`, to map keys to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
+
+When preparing addon resources, use a flat folder of images named after map keys. The preparation script uses a matching local image first, requests a Workshop preview only when the local image is missing, then uses the shared placeholder if no image is available. It rebuilds every `.vtex` descriptor for `panorama/images/custom_game/mappreview/`. [Preview scripts guide](scripts/README.md)
 
 <h3>Nomination Cooldown</h3>
 <p>When <code>VoteSettings.RememberNominatedMaps</code> is greater than <code>0</code>, nominated maps from completed votes are added to a recent nomination cooldown list. Maps in this list cannot be nominated again and are shown as disabled entries in nomination menus.</p>
@@ -237,9 +254,9 @@
 <pre><code>{
   "VoteSettings": {
     "RememberNominatedMaps": 3,
-    "NominationsMenuMode": "both",
+    "NominationsMenuMode": "wasd",
     "EndMapVoteMenuMode": "wasd",
-    "YesNoVotePanorama": true,
+    "YesNoCS2NativeVote": true,
     "PanoramaSFUIString": "#SFUI_Vote_None",
     "MaxExtendMapCount": 2
   },
@@ -252,10 +269,13 @@
     "VotingTime": 20,
     "BlockBeforeMapVoteSeconds": 30,
     "BlockBeforeMapVoteRounds": 1,
-    "MenuMode": "both"
+    "MenuMode": "wasd"
   },
   "MenuSettings": {
-    "DisplayVotesCount": true
+    "DisplayVotesCount": true,
+    "MapChooserAdminMenu": "wasd",
+    "PanoramaControlMode": "wasd",
+    "ShowMapThumbnails": false
   },
   "OtherSettings": {
     "LowPlayerMaxPlayers": 8,
@@ -341,7 +361,7 @@
     <li>Confirm that ties and votes for the current pool keep the existing active pool.</li>
     <li>Switch pools from <code>css_maps</code> and confirm that nominations and pending selected maps are cleared.</li>
     <li>Set <code>LowPlayerMaxPlayers</code> above the current online count and confirm RTV/map vote uses <code>LowPlayerMaps</code>.</li>
-    <li>Test <code>NominationsMenuMode</code>, <code>EndMapVoteMenuMode</code>, and <code>PoolVoteSettings.MenuMode</code> with <code>wasd</code>, <code>chat</code>, and <code>both</code>.</li>
+    <li>Test <code>NominationsMenuMode</code>, <code>EndMapVoteMenuMode</code>, and <code>PoolVoteSettings.MenuMode</code> with <code>wasd</code>, <code>chat</code>, and <code>panorama</code>.</li>
     <li>Set <code>RememberNominatedMaps</code> above <code>0</code>, nominate a map, complete a vote, and confirm the map cannot be nominated again until it leaves cooldown.</li>
     <li>Set <code>MaxExtendMapCount = 1</code>, enable <code>ExtendMapInVote</code>, extend once, and confirm the extend option is not available again on the same map.</li>
     <li>Set <code>RTVDelayFromStart = 0</code> and confirm RTV is available immediately after the match starts.</li>
@@ -360,7 +380,13 @@
 </ul>
 
 <h2>Plugin Compilation</h2>
-<p>To compile the plugin, download or reference the API project from <a href="https://github.com/ssypchenko/ggmcAPI">ggmcAPI</a>.</p>
+
+1. Install the .NET 10 SDK and place the [ggmcAPI](https://github.com/ssypchenko/ggmcAPI) checkout at `../ggmcAPI`. Run `make plugin` to build the plugin into `dist/GG1MapChooser/`.
+2. Prepare the two resource files from the server's `GGMCmaps.json` and a folder of existing map images: `make pack_panorama MAP_LIST=path/to/GGMCmaps.json PREVIEWS=path/to/mapPreviews`.
+3. Extract the generated `dist/ggmc-panorama.zip` into the content root of your existing CS2 addon. The ZIP has `panorama/` at its root. Compile the addon with CS2 Workshop Tools on Windows and publish it to Workshop using your existing workflow.
+4. Copy the separate `dist/GG1MapPreviews.json` to `csgo/cfg` on the server, next to `GGMCmaps.json`. For a local check, mount the updated addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Run `ggmc_mapvote_start 45` in the server console. Verify the images, placeholder, vote counts, and the `wasd` and `chat` modes.
+
+See the [preview scripts guide](scripts/README.md) for the input rules, output paths, and installation steps.
 
 <h2>Plugin APIs</h2>
 <p>The plugin exposes these capabilities to other plugins.</p>
@@ -377,8 +403,8 @@
             <li><code>public void OpenSubMenu(CCSPlayerController? player, IWasdMenu? menu);</code> - opens a menu as a submenu.</li>
             <li><code>public void CloseActiveMenu(IWasdMenu? menu);</code> - closes an active menu object.</li>
             <li><code>public void CloseActiveMenu(CCSPlayerController? player);</code> - closes the player's active menu.</li>
-            <li><code>public BaseMenu MenuByType(string menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type name.</li>
-            <li><code>public BaseMenu MenuByType(Type menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type.</li>
+            <li><code>public BaseMenu MenuByType(string menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type name, including <code>panorama</code>.</li>
+            <li><code>public BaseMenu MenuByType(Type menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type, including <code>typeof(PanoramaMenu)</code>.</li>
         </ul>
     </li>
 </ul>
@@ -401,3 +427,57 @@
 </a>
 </body>
 </html>
+
+### New Panorama API
+
+Select `panorama` for the menu you want to switch. Existing menu settings default to WASD.
+See the [Panorama API and template contract](docs/panorama-api.md) for input
+modes, shared menus, arbitrary panels and the third-party consumer example.
+
+## Local Panorama Viewer
+
+From the project root, run `make preview_panorama` and open
+[Panorama Viewer](http://127.0.0.1:4173). To use another port, run
+`make preview_panorama PREVIEW_PORT=4174`. If Make is unavailable, run
+`node tools/panorama-viewer/server.mjs`. The viewer requires Node.js and has no package dependencies.
+
+The viewer loads templates from `Panorama/panorama/layout/custom_game` and reads
+the stylesheet referenced by each XML file. The template and scenario can be
+selected independently. To match the in-game layouts, use `admin_template.xml`
+with `!maps` and `map_votes_template.xml` with `!nominate` or `!rtv`. Map
+thumbnails use a shared PNG from the repository.
+
+The XML and CSS editors update the preview as you type. Drafts survive template
+switches and are cleared when you refresh the page. **Refresh** in the preview
+header resets the current template to its source files and restarts the scenario. You can
+download the edited files and copy them into the project. The browser preview
+emulates the main Panorama CSS properties.
+
+In the **Controls** panel, you can import `GG1MapChooser.json` and `GGMCmaps.json`,
+select a map pool, and adjust Panorama controls, key bindings, thumbnails, and
+vote settings. The `!rtv` scenario starts at the vote, after the RTV threshold
+has been reached. The `!maps` scenario lets you open the map, next-map, and map-pool
+selection menus. The viewer enables Panorama for all three scenarios by default.
+
+The downloaded configuration preserves fields from the imported config that
+were left unchanged. If you export without importing a config first, the
+plugin uses its defaults for omitted settings.
+
+### Preview a GunGame layout
+
+Select **Open XML and CSS** in **Mode**, choose the source `gungame.xml` and
+`gungame.css` from the GunGame project, then select **Load files**. The viewer
+reads both files in the browser. The XML supplies the object tree.
+
+Use **Only** to view an object by itself. Tick the boxes for the blocks you
+want to compare, or use **Show all**. Expand **Contents** to select an object
+inside a block. The match result can cover the other blocks when shown with
+them. Clear its box to inspect the HUD underneath.
+
+Open **Preview values** to edit the example text and progress. The download
+buttons save the current XML and CSS editor contents. Preview values and
+visibility changes apply only to the preview. The browser uses substitutes
+for unavailable game images and fonts.
+
+Run `node tools/panorama-viewer/server.mjs --build` to generate the static site in
+`dist/panorama-viewer`.

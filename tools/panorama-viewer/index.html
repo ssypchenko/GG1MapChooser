@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panorama Viewer</title>
+<link rel="stylesheet" href="./viewer.css">
+<script type="module" src="./viewer.js"></script>
+</head>
+<body>
+<header class="top"><h1>Panorama Viewer</h1><span>GG1MapChooser</span></header>
+<main>
+    <section class="preview">
+            <header class="section-heading">
+                <h2>Preview</h2>
+                <button id="refresh" type="button" title="Reload the current template and discard its draft, then restart the scenario" disabled>Refresh</button>
+            </header>
+            <div class="preview-viewport">
+                <div class="stage"><iframe title="Panorama preview" sandbox="allow-same-origin"></iframe></div>
+            </div>
+            <p id="status" role="status">Loading templates…</p>
+        </section>
+    <section class="control-panel" aria-labelledby="control-title">
+        <header class="section-heading">
+            <h2 id="control-title">Controls</h2>
+            <label>Mode
+                <select id="preview-mode" disabled>
+                    <option value="mapchooser">MapChooser scenarios</option>
+                    <option value="import">Open XML and CSS</option>
+                </select>
+            </label>
+            <label class="check"><input id="styled" type="checkbox" checked> Apply CSS</label>
+            <button id="save-config" type="button">Download GG1MapChooser.json</button>
+        </header>
+        <form id="plugin-config" class="control-content" aria-label="Plugin configuration">
+            <div class="control-grid">
+                <div class="control-column" data-config-column="menu">
+                    <fieldset>
+                        <legend>Scenario</legend>
+                        <label>Command
+                            <select id="preset">
+                                <option value="maps">!maps</option>
+                                <option value="rtv">!rtv</option>
+                                <option value="nominate">!nominate</option>
+                            </select>
+                        </label>
+                        <label>XML <select id="template"></select></label>
+                        <label>Pool <select id="map-pool"></select></label>
+                    </fieldset>
+                </div>
+                <div class="control-column" data-config-column="files">
+                    <fieldset>
+                        <legend>Import files</legend>
+                        <label>Config <input id="config-file" type="file" accept=".json,application/json"></label>
+                        <label>Maps <input id="map-file" type="file" accept=".json,application/json"></label>
+                    </fieldset>
+                </div>
+            </div>
+        </form>
+        <div id="import-preview" class="control-content" hidden>
+            <form id="layout-files" class="layout-files">
+                <label>XML <input id="layout-xml" type="file" accept=".xml,application/xml,text/xml" required></label>
+                <label>CSS <input id="layout-css" type="file" accept=".css,text/css" required></label>
+                <button type="submit">Load files</button>
+            </form>
+            <section class="object-section" aria-labelledby="objects-title">
+                <header class="section-heading">
+                    <h2 id="objects-title">Objects</h2>
+                    <button id="show-all-blocks" type="button" disabled>Show all</button>
+                </header>
+                <div id="layout-tree">Choose an XML and CSS file to list the objects.</div>
+            </section>
+            <details class="preview-values">
+                <summary>Preview values</summary>
+                <div class="value-fields">
+                    <label>Field <select id="preview-variable" disabled></select></label>
+                    <label>Value <input id="preview-value" type="text" disabled></label>
+                    <label hidden>Progress step (0–20) <input id="preview-progress" type="number" min="0" max="20" value="8"></label>
+                </div>
+            </details>
+        </div>
+    </section>
+    <section class="editor">
+                <header class="section-heading"><label for="xml">XML</label><button id="save-xml">Download XML</button></header>
+                <textarea id="xml" spellcheck="false" wrap="off" disabled></textarea>
+            </section>
+            <section class="editor">
+                <header class="section-heading"><label for="css">CSS</label><button id="save-css">Download CSS</button></header>
+                <textarea id="css" spellcheck="false" wrap="off" disabled></textarea>
+            </section>
+    <div class="splitter splitter-columns" role="separator" tabindex="0" aria-label="Column widths" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50" data-split="columns"></div>
+    <div class="splitter splitter-rows" role="separator" tabindex="0" aria-label="Row heights" aria-orientation="horizontal" aria-valuemin="35" aria-valuemax="72" aria-valuenow="55" data-split="rows"></div>
+</main>
+</body>
+</html>

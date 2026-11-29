@@ -16,6 +16,13 @@ public class WasdManager : IWasdMenuManager
     {
         if (player != null && player.IsValid && menu != null)
         {
+            if (menu is PanoramaMenu)
+            {
+                _plugin.Panorama.OpenBuiltIn(player, menu);
+                return;
+            }
+            if (_plugin.Panorama.Busy(player))
+                return;
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
                 if (!pl.ActiveMenu)
@@ -26,6 +33,8 @@ public class WasdManager : IWasdMenuManager
 
     public void CloseMenu(CCSPlayerController? player)
     {
+        if (player is { IsValid: true } && _plugin.Panorama.CloseBuiltIn(player))
+            return;
         if (player != null && player.IsValid)
         {
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
@@ -37,6 +46,8 @@ public class WasdManager : IWasdMenuManager
 
     public void CloseSubMenu(CCSPlayerController? player)
     {
+        if (player is { IsValid: true } && _plugin.Panorama.Back(player))
+            return;
         if (player != null && player.IsValid)
         {
             if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
@@ -61,7 +72,12 @@ public class WasdManager : IWasdMenuManager
     {
         if (player != null && player.IsValid && menu != null)
         {
-            if (WASDMenu.Players.TryGetValue(player.Slot, out var pl))
+            if (_plugin.Panorama.IsOpen(player))
+            {
+                _plugin.Panorama.OpenBuiltInSubmenu(player, menu);
+                return;
+            }
+            if (menu is not PanoramaMenu && WASDMenu.Players.TryGetValue(player.Slot, out var pl))
             {
                 pl.OpenSubMenu(menu);
             }
@@ -71,6 +87,7 @@ public class WasdManager : IWasdMenuManager
     {
         if (menu != null)
         {
+            _plugin.Panorama.CloseLegacy(menu);
             foreach (var player in WASDMenu.Players.Values)
             {
                 if (player.MainMenu == menu)
@@ -94,13 +111,26 @@ public class WasdManager : IWasdMenuManager
         };
         return menu;
     }
+    public IWasdMenu CreatePanoramaMenu(string title = "", bool freezePlayer = true,
+        bool displayOptionsCount = false, bool showMapPreviews = false)
+    {
+        return new PanoramaMenu
+        {
+            Title = title,
+            FreezePlayer = freezePlayer,
+            DisplayOptionsCount = displayOptionsCount,
+            ShowMapPreviews = showMapPreviews,
+            Template = showMapPreviews ? PanoramaMenuManager.Maps : PanoramaMenuManager.Admin
+        };
+    }
+
     public BaseMenu MenuByType(string menuType, string title, BasePlugin plugin)
     {
-        return new WasdMenuMM(title, _plugin);
+        return new WasdMenuMM(title, _plugin, string.Equals(menuType, "panorama", StringComparison.OrdinalIgnoreCase));
     }
 
     public BaseMenu MenuByType(Type menuType, string title, BasePlugin plugin)
     {
-        return new WasdMenuMM(title, _plugin);
+        return new WasdMenuMM(title, _plugin, menuType == typeof(PanoramaMenu));
     }
 }
