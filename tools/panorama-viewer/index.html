@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panorama Viewer</title>
+<link rel="stylesheet" href="./viewer.css">
+<script type="module" src="./viewer.js"></script>
+</head>
+<body>
+<header class="top"><h1>Panorama Viewer</h1><span>GG1MapChooser</span></header>
+<main>
+    <section class="preview">
+            <header class="section-heading">
+                <h2>Preview</h2>
+                <button id="refresh" type="button" title="Reload the current template and discard its draft, then restart the scenario" disabled>Refresh</button>
+            </header>
+            <div class="preview-viewport">
+                <div class="stage"><iframe title="Panorama menu preview" sandbox="allow-same-origin"></iframe></div>
+            </div>
+            <p id="status" role="status">Loading templates…</p>
+        </section>
+    <section class="control-panel" aria-labelledby="control-title">
+        <header class="section-heading"><h2 id="control-title">Controls</h2><button id="save-config" type="button">Download GG1MapChooser.json</button></header>
+        <form id="plugin-config" class="control-content" aria-label="Plugin configuration">
+            <div class="control-grid">
+                <div class="control-column" data-config-column="menu">
+                    <fieldset>
+                        <legend>Scenario</legend>
+                        <label>Command
+                            <select id="preset">
+                                <option value="maps">!maps</option>
+                                <option value="rtv">!rtv</option>
+                                <option value="nominate">!nominate</option>
+                            </select>
+                        </label>
+                        <label>XML <select id="template"></select></label>
+                        <label>Pool <select id="map-pool"></select></label>
+                        <label class="check"><input id="styled" type="checkbox" checked> Apply CSS</label>
+                    </fieldset>
+                </div>
+                <div class="control-column" data-config-column="files">
+                    <fieldset>
+                        <legend>Import files</legend>
+                        <label>Config <input id="config-file" type="file" accept=".json,application/json"></label>
+                        <label>Maps <input id="map-file" type="file" accept=".json,application/json"></label>
+                    </fieldset>
+                </div>
+            </div>
+        </form>
+    </section>
+    <section class="editor">
+                <header class="section-heading"><label for="xml">XML</label><button id="save-xml">Download XML</button></header>
+                <textarea id="xml" spellcheck="false" wrap="off" disabled></textarea>
+            </section>
+            <section class="editor">
+                <header class="section-heading"><label for="css">CSS</label><button id="save-css">Download CSS</button></header>
+                <textarea id="css" spellcheck="false" wrap="off" disabled></textarea>
+            </section>
+    <div class="splitter splitter-columns" role="separator" tabindex="0" aria-label="Column widths" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50" data-split="columns"></div>
+    <div class="splitter splitter-rows" role="separator" tabindex="0" aria-label="Row heights" aria-orientation="horizontal" aria-valuemin="35" aria-valuemax="72" aria-valuenow="55" data-split="rows"></div>
+</main>
+</body>
+</html>

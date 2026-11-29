@@ -434,3 +434,35 @@ See the [preview scripts guide](scripts/README.md) for the output tree, the Work
 Select `panorama` for the menu you want to switch. Existing menu settings default to WASD.
 See the [Panorama API and template contract](docs/panorama-api.md) for input
 modes, shared menus, arbitrary panels and the third-party consumer example.
+
+## Local Panorama Viewer
+
+From the project root, run `make preview_panorama` and open
+[Panorama Viewer](http://127.0.0.1:4173). To use another port, run
+`make preview_panorama PREVIEW_PORT=4174`. If Make is unavailable, run
+`node tools/panorama-viewer/server.mjs`. The viewer requires Node.js and has no package dependencies.
+
+The viewer loads templates from `Panorama/panorama/layout/custom_game` and reads
+the stylesheet referenced by each XML file. The template and scenario can be
+selected independently. To match the in-game layouts, use `admin_template.xml`
+with `!maps` and `map_votes_template.xml` with `!nominate` or `!rtv`. Map
+thumbnails use a shared PNG from the repository.
+
+The XML and CSS editors update the preview as you type. Drafts survive template
+switches and are cleared when you refresh the page. **Refresh** in the preview
+header resets the current template to its source files and restarts the scenario. You can
+download the edited files and copy them into the project. The browser preview
+emulates the main Panorama CSS properties.
+
+In the **Controls** panel, you can import `GG1MapChooser.json` and `GGMCmaps.json`,
+select a map pool, and adjust Panorama controls, key bindings, thumbnails, and
+vote settings. The `!rtv` scenario starts at the vote, after the RTV threshold
+has been reached. The `!maps` scenario lets you open the map, next-map, and map-pool
+selection menus. The viewer enables Panorama for all three scenarios by default.
+
+The downloaded configuration preserves fields from the imported config that
+were left unchanged. If you export without importing a config first, the
+plugin uses its defaults for omitted settings.
+
+Run `node tools/panorama-viewer/server.mjs --build` to generate the static site in
+`dist/panorama-viewer`.

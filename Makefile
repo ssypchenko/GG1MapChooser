@@ -1,5 +1,7 @@
 PYTHON ?= python3
 DOTNET ?= dotnet
+NODE ?= node
+PREVIEW_PORT ?= 4173
 PLUGIN_OUT ?= dist/GG1MapChooser
 ENV_FILE ?= .env
 MAP_ARTIFACT ?= workshop-maps.json
@@ -7,9 +9,10 @@ OUT_DIR ?= dist/map-previews
 ZIP ?= ggmc-panorama.zip
 PREVIEWS ?= Panorama/panorama/images/custom_game/mappreview
 
-.PHONY: help fetch fetch_ftp fetch_workshop fetch_local pack plugin
+.PHONY: help fetch fetch_ftp fetch_workshop fetch_local pack plugin preview_panorama
 
 help:
+	@echo 'make preview_panorama [PREVIEW_PORT=4173]'
 	@echo 'make plugin [PLUGIN_OUT=dist/GG1MapChooser]'
 	@echo 'make fetch_ftp [ENV_FILE=.env] [MAP_ARTIFACT=workshop-maps.json]'
 	@echo 'make fetch_workshop MAP_LIST=path/to/GGMCmaps.json'
@@ -19,6 +22,9 @@ help:
 
 plugin:
 	"$(DOTNET)" build GG1MapChooser.csproj -c Release --output "$(PLUGIN_OUT)"
+
+preview_panorama:
+	"$(NODE)" tools/panorama-viewer/server.mjs "$(PREVIEW_PORT)"
 
 fetch: fetch_ftp
 
