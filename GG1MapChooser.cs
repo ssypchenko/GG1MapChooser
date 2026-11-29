@@ -1034,7 +1034,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         if (panoramaPreviews == null)
         {
             panoramaPreviews = new Dictionary<string, Uri>(StringComparer.Ordinal);
-            var filePath = Path.Combine(Path.GetDirectoryName(WebhookNextMapMessagePath)!, "GG1MapPreviews.json");
+            var filePath = Path.Combine(Path.GetDirectoryName(mapsFilePath)!, "GG1MapPreviews.json");
             try
             {
                 using var file = File.OpenRead(filePath);

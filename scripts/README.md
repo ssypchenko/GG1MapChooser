@@ -55,6 +55,6 @@ panorama/
 
 1. Распакуй содержимое ZIP в content-каталог существующего аддона так, чтобы папка `panorama/` оказалась в корне.
 2. Скомпилируй и опубликуй аддон обычным способом через CS2 Workshop Tools на Windows.
-3. Скопируй отдельный `GG1MapPreviews.json` на сервер рядом с `GG1MapChooser.json`.
+3. Скопируй отдельный `GG1MapPreviews.json` в `csgo/cfg` на сервере, рядом с `GGMCmaps.json`.
 
 `make plugin` отдельно собирает DLL плагина. `make preview_panorama` запускает локальный просмотрщик и не участвует в подготовке файлов аддона.

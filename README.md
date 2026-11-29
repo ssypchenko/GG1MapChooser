@@ -236,7 +236,7 @@
 
 Panorama uses the existing titles, movement settings, and menu bindings. For next-map votes, `MenuSettings.DisplayVotesCount` controls the vote totals in both WASD and Panorama. Each menu keeps its existing count policy.
 
-Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` next to `GG1MapChooser.json` to map keys from `GGMCmaps.json` to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
+Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` in `csgo/cfg`, next to `GGMCmaps.json`, to map keys to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
 
 When preparing addon resources, use a flat folder of images named after map keys. The preparation script uses a matching local image first, requests a Workshop preview only when the local image is missing, then uses the shared placeholder if no image is available. It rebuilds every `.vtex` descriptor for `panorama/images/custom_game/mappreview/`. [Preview scripts guide](scripts/README.md)
 
@@ -384,7 +384,7 @@ When preparing addon resources, use a flat folder of images named after map keys
 1. Install the .NET 10 SDK and place the [ggmcAPI](https://github.com/ssypchenko/ggmcAPI) checkout at `../ggmcAPI`. Run `make plugin` to build the plugin into `dist/GG1MapChooser/`.
 2. Prepare the two resource files from the server's `GGMCmaps.json` and a folder of existing map images: `make pack_panorama MAP_LIST=path/to/GGMCmaps.json PREVIEWS=path/to/mapPreviews`.
 3. Extract the generated `dist/ggmc-panorama.zip` into the content root of your existing CS2 addon. The ZIP has `panorama/` at its root. Compile the addon with CS2 Workshop Tools on Windows and publish it to Workshop using your existing workflow.
-4. Copy the separate `dist/GG1MapPreviews.json` next to the plugin config on the server. For a local check, mount the updated addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Run `ggmc_mapvote_start 45` in the server console. Verify the images, placeholder, vote counts, and the `wasd` and `chat` modes.
+4. Copy the separate `dist/GG1MapPreviews.json` to `csgo/cfg` on the server, next to `GGMCmaps.json`. For a local check, mount the updated addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Run `ggmc_mapvote_start 45` in the server console. Verify the images, placeholder, vote counts, and the `wasd` and `chat` modes.
 
 See the [preview scripts guide](scripts/README.md) for the input rules, output paths, and installation steps.
 
