@@ -29,6 +29,7 @@
   "change.map": "Simplesmente Mudar Mapas",
   "votefor.map": "Iniciar Votação para Mapa",
   "vote.changeornot": "Votar para Mudar Mapa ou Não",
+  "vote.changeornot.panorama": "Votar para Mudar Mapa ou Não",
   "vote.yes": "Sim",
   "vote.no": "Não",
   "player.voteforchange": "{0} votou {green}Sim",

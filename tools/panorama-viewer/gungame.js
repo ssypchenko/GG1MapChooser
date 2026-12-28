@@ -18,11 +18,12 @@ export function gunGameExamples() {
         gg_progress_frags: '0/4', gg_progress_level: '7', gg_progress_total: '/18',
         gg_progress_lead_label: 'Leader', gg_progress_lead_name: 'Morgan', gg_progress_lead_level: '8',
         gg_top_title: 'GunGame top players', gg_top_status: '',
-        gg_result_label: 'Match winner', gg_result_winner: 'Morgan',
+        gg_result_label: 'Match winner', gg_result_winner: 'Morgan of the North',
         gg_result_target: 'Final elimination: Riley',
     }));
     const players = ['Morgan', 'Riley', 'Alex', 'Sam', 'Charlie', 'Jordan', 'Taylor',
-        'Robin', 'Jamie', 'Casey', 'Sky', 'Bailey', 'Drew', 'Sasha'];
+        'Robin', 'Jamie', 'Casey', 'Sky', 'Bailey', 'Drew', 'Sasha',
+        'Ellis', 'Finley', 'Reese', 'Cameron', 'Avery', 'Charlie from the North'];
     for (const [index, name] of players.entries()) {
         examples.set('gg_top_player_' + index, name);
         examples.set('gg_top_place_' + index, String(index + 1));

@@ -1,52 +1,91 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-</head>
-<body>
+# GG1MapChooser 2.0.0
 
-<h1>GG1MapChooser</h1>
-<p><strong>GG1MapChooser</strong> is a CounterStrikeSharp map chooser for CS2 servers. It manages map votes, RTV, nominations, map pools, low-player map lists, admin map changes, automatic map rotation, next-map handling, and Discord reporting.</p>
+GG1MapChooser lets players nominate maps, vote for the next map and request an early change on a Counter-Strike 2 server. Administrators can also set the next map, choose a map pool or start a vote. It runs on CounterStrikeSharp.
 
-<h2>Features</h2>
-<ul>
-    <li><strong>Map Voting System</strong> - Players can vote for the next map. If no valid vote is cast, the plugin chooses a random valid map.</li>
-    <li><strong>Rock The Vote (RTV)</strong> - Players can request an immediate map vote during the game.</li>
-    <li><strong>Immediate RTV Option</strong> - If <code>RTVDelayFromStart</code> is set to <code>0</code> or below, RTV is available immediately after the match starts.</li>
-    <li><strong>Map Nominations</strong> - Players can nominate maps for upcoming votes. Each player can have one active nomination.</li>
-    <li><strong>Nomination Cooldown</strong> - Recently nominated maps can be temporarily blocked from being nominated again.</li>
-    <li><strong>Map Pools</strong> - Maps can be grouped into named pools. The active pool is used by RTV, map votes, admin votes, and automatic map changes.</li>
-    <li><strong>Pool Voting</strong> - Players can vote to start a pool vote and then choose the active pool.</li>
-    <li><strong>Low-Player Pool</strong> - A separate low-player map list can be used automatically when the server population is below the configured threshold.</li>
-    <li><strong>Menu Modes</strong> - Map votes, nominations, and pool votes can use <code>wasd</code>, <code>chat</code>, or <code>panorama</code> menu modes.</li>
-    <li><strong>Native CS2 Yes/No Vote</strong> - Admins can ask players whether to change the map using the built-in CS2 vote.</li>
-    <li><strong>Player Count Thresholds</strong> - Maps can define minimum and maximum player counts.</li>
-    <li><strong>Map Display Names</strong> - Maps can have friendly names shown in menus and messages.</li>
-    <li><strong>Map Weights</strong> - Random map selection can be weighted per map.</li>
-    <li><strong>Extend Map Limit</strong> - The number of map extensions per map can be limited.</li>
-    <li><strong>No Vote Line</strong> - Optional "No Vote" line can be added to vote menus to reduce accidental map selections.</li>
-    <li><strong>WASD Vote Counters</strong> - WASD vote menus can show live vote counts next to options.</li>
-    <li><strong>Admin Controls</strong> - Admins can change maps, start votes, start yes/no votes, set the next map, switch pools, and start pool votes.</li>
-    <li><strong>External Controls</strong> - Server commands allow other plugins or configs to start map votes and trigger selected map changes.</li>
-    <li><strong>Discord Logging</strong> - Loaded and voted maps can be reported to Discord with a configurable message template.</li>
-    <li><strong>Timer Reliability Improvements</strong> - Vote and map-change timer handling has been improved to avoid blocked or mistimed votes.</li>
-</ul>
+**Start with the server ZIP and the built-in WASD menu.** You can run your first vote without a Workshop addon. [Upgrading from 1.8.1? Start here](#upgrade-from-181).
 
-<h2>Configuration Files</h2>
+[First installation](#first-installation) · [First vote](#run-your-first-vote) · [Map list](#edit-the-map-list) · [Automatic voting](#choose-when-to-vote) · [Panorama](#optional-panorama-menus) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [All settings](docs/configuration.md)
 
-<h3>Map Configuration</h3>
-<p>Define maps in <code>csgo/cfg/GGMCmaps.json</code>. Each map entry supports:</p>
-<ul>
-    <li><code>ws</code> - <code>true</code> for Workshop maps, <code>false</code> for classic maps.</li>
-    <li><code>display</code> - Friendly display name shown in menus and chat.</li>
-    <li><code>mapid</code> - Workshop map ID. Required for Workshop maps outside the server collection.</li>
-    <li><code>minplayers</code> - Minimum player count required for the map. <code>0</code> disables the lower limit.</li>
-    <li><code>maxplayers</code> - Maximum player count allowed for the map. <code>0</code> disables the upper limit.</li>
-    <li><code>weight</code> - Random selection weight. Higher values increase the chance of being selected. <code>0</code> disables random selection. <code>-1</code> uses <code>OtherSettings.DefaultMapWeight</code>.</li>
-</ul>
+## First installation
 
-<h4>Legacy Map List Format</h4>
-<p>The legacy flat format is still supported. When this format is used, the plugin treats the whole map list as one pool named <code>default</code>.</p>
-<pre><code>{
+### 1. Check the server
+
+You need access to the server files and the **server console** in your hosting panel or server terminal. The console in the game on your PC is the **client console**.
+
+1. Run `meta list` in the server console. Look for CounterStrikeSharp.
+2. If it is missing, follow the [CounterStrikeSharp installation guide](https://docs.cssharp.dev/docs/guides/getting-started.html). It covers Metamod:Source and the **with-runtime** package for a first installation.
+3. This release targets .NET 10 and `CounterStrikeSharp.API 1.0.381`. You only need the .NET SDK if you plan to compile the plugin yourself.
+
+### 2. Download and copy the files
+
+Open [GitHub Releases](https://github.com/ssypchenko/GG1MapChooser/releases) and expand **Assets** under v2.0.0.
+
+| Download | When to use it |
+| --- | --- |
+| `GG1MapChooser.2.0.0.zip` | Every server. Includes the compiled plugin, shared API, Newtonsoft.Json, translations, starter settings and examples. |
+| `GG1MapChooser.Panorama.2.0.0.zip` | Optional source files for your own CS2 addon. |
+| GitHub’s **Source code** downloads | For developers who want to build from source. |
+
+1. Stop the server. Unpack the server ZIP **on your computer**.
+2. Find the server’s existing `game/csgo/` directory. It contains `gameinfo.gi`, `addons/` and `cfg/`. Some hosts show this directory as the top level.
+3. Copy the **contents** of the extracted `csgo/` into that directory. Merge the folders. If your host asks to replace an entire folder, cancel and transfer the files individually. Back up any matching files first, especially shared libraries used by other plugins.
+4. Keep `examples/` and the documentation on your computer. The starter settings are already in the correct places inside `csgo/`.
+
+Check the paths below. There should be only **one** `csgo/` in each path. Keep capitalisation exactly as shown, particularly on Linux.
+
+```text
+game/csgo/
+├── cfg/
+│   └── GGMCmaps.json
+└── addons/counterstrikesharp/
+    ├── plugins/GG1MapChooser/
+    │   ├── GG1MapChooser.dll
+    │   ├── GG1MapChooser.deps.json
+    │   └── lang/                     (five language files)
+    ├── shared/
+    │   ├── ggmcAPI/ggmcAPI.dll
+    │   └── Newtonsoft.Json/Newtonsoft.Json.dll
+    └── configs/plugins/GG1MapChooser/
+        ├── GG1MapChooser.json
+        └── NextMapMessage.json
+```
+
+The tree shows the main files. Keep the accompanying `.deps.json` and `.pdb` files in their supplied folders. Install just one shared copy of `ggmcAPI.dll`.
+
+### Run your first vote
+
+1. Start the server. Look for `GG1_MapChooser` and `v2.0.0` in the plugin list or start-up log. Check for map list errors too.
+2. Run `mapweights` in the **server console**. With the starter list you should see eight map names and their weights.
+3. Join the server as a player. Type `nominate` in **game chat** and choose a map. With the default bindings, **W / S** move, **E** selects, **A** goes back and **R** closes the menu.
+4. Run the following command in the **server console** on a test server. It starts a real 30-second vote.
+
+```text
+ggmc_mapvote_start 30
+```
+
+5. Vote in the game. When voting finishes, type `nextmap` in chat. With the starter settings the winner becomes the next map and the current map continues. If nobody votes for a map, the plugin picks one from the ballot.
+
+The starter profile leaves automatic end-of-map voting off. It also disables random changes on start-up, random changes after the last player leaves and the legacy Workshop recovery option. Players can still request an early change with **RTV** (Rock the Vote). The initial delay is 90 seconds and the usual threshold is 60%. A successful RTV starts a vote and changes the map after the result.
+
+## Upgrade from 1.8.1
+
+1. Stop the server. Back up the current plugin directory, both shared library directories, `configs/plugins/GG1MapChooser/` and your `csgo/cfg/GGMCmaps.json`. Keep any existing `GG1MapPreviews.json` too.
+2. Extract the new server ZIP locally. Copy the plugin directory, including `lang/`, and the supplied shared `ggmcAPI/` together. Review the shared Newtonsoft.Json version before replacing a copy used by other plugins. This package includes 13.0.4.
+3. **Keep your existing map list, settings and Discord template.** Skip the archive’s `cfg/` and `configs/` on upgrade. Compare your settings with [the compiled defaults](examples/GG1MapChooser.defaults.json) and add the fields you want.
+4. Restart and [test a vote](#run-your-first-vote). Check other plugins that use the shared API. Enable Panorama separately when your addon is ready.
+
+Existing flat lists, named pools, WASD and chat menus still work. Empty menu modes use WASD. The old `VoteSettings.YesNoVotePanorama` key still controls the native CS2 yes/no vote when `YesNoCS2NativeVote` is absent. To migrate, rename the old key to `YesNoCS2NativeVote` and keep its Boolean value. The new key takes precedence.
+
+To roll back, stop the server, restore the matching plugin, shared libraries and configuration from the same backup, then restart. Check any other plugins that now depend on the Panorama API before reverting the shared library.
+
+## Edit the map list
+
+Edit **`csgo/cfg/GGMCmaps.json`**. The starter [map list](examples/GGMCmaps.json) contains eight standard maps. Keep maps that your server can load. The plugin reads this file during start-up, so install it before loading the plugin.
+
+Here is one complete entry in a flat list. Keep several entries in your real list so that recently played maps can be excluded.
+
+```json
+{
   "de_mirage": {
     "ws": false,
     "display": "Mirage",
@@ -56,428 +95,139 @@
     "weight": 1
   }
 }
-</code></pre>
+```
 
-<h4>Pool-Based Map List Format</h4>
-<p>Maps can now be grouped into named pools. The active pool is used by normal map votes, RTV, admin map votes, and automatic random map changes.</p>
-<pre><code>{
-  "Small Maps": {
-    "gg_small_map": {
-      "ws": false,
-      "display": "Small Map",
-      "mapid": "",
-      "minplayers": 0,
-      "maxplayers": 12,
-      "weight": 1
-    }
-  },
-  "Large Maps": {
-    "gg_large_map": {
-      "ws": false,
-      "display": "Large Map",
-      "mapid": "",
-      "minplayers": 10,
-      "maxplayers": 0,
-      "weight": 1
-    }
-  }
-}
-</code></pre>
+- `de_mirage` is the exact internal map name. `display` is the label players see. Use distinct labels, especially for chat and WASD menus.
+- For a Workshop map, set `ws` to `true` and copy the digits after `id=` from the map’s Workshop page into `mapid` **inside quotes**. Use the individual map ID. An empty ID relies on the server being able to load the Workshop map by name.
+- `minplayers` and `maxplayers` restrict eligibility. Zero removes the corresponding limit.
+- A higher `weight` favours the map during random selection. Use `0` to exclude it from random selection or `-1` to use `OtherSettings.DefaultMapWeight`.
 
-<p>When a pool-based map list is used, the active pool is selected in this order:</p>
-<ol>
-    <li>The previous active pool, if it still exists.</li>
-    <li><code>PoolVoteSettings.DefaultPool</code>, if configured and found.</li>
-    <li>The first available pool in <code>GGMCmaps.json</code>.</li>
-</ol>
+Use double quotes, no comments and no trailing commas. Save as UTF-8. Run `reloadmaps` in the server console between votes. Check for `Map file reloaded` and run `mapweights` again. If the file was missing or invalid at start-up, fix it and restart the server to complete initialisation.
 
-<p>When an admin switches the active pool manually, the plugin clears pending nominations, admin-selected maps, pending next map state, and temporary vote state.</p>
+## Choose when to vote
 
-<h3>Plugin Settings</h3>
-<p>Customise plugin behaviour in <code>csgo/addons/counterstrikesharp/configs/plugins/GG1MapChooser/GG1MapChooser.json</code>.</p>
-<p>The config is divided into these sections:</p>
-<ul>
-    <li><code>VoteSettings</code> - map vote, nomination, menu, no-vote, extend, and Panorama yes/no vote settings.</li>
-    <li><code>RTVSettings</code> - Rock The Vote settings.</li>
-    <li><code>PoolVoteSettings</code> - map pool voting settings.</li>
-    <li><code>WinDrawSettings</code> - round/win based vote timing.</li>
-    <li><code>TimeLimitSettings</code> - time-limit based vote timing.</li>
-    <li><code>DiscordSettings</code> - Discord webhook reporting.</li>
-    <li><code>MenuSettings</code> - WASD menu behaviour.</li>
-    <li><code>OtherSettings</code> - additional behaviour such as sounds, map-change delay, low-player maps, and default map weight.</li>
-</ul>
+The main file is **`csgo/addons/counterstrikesharp/configs/plugins/GG1MapChooser/GG1MapChooser.json`**. Back it up first. For a new setup, choose **one** complete profile below and copy it to that path using the exact name `GG1MapChooser.json`. For an existing server, merge only the settings you want. Restart after changing plugin settings.
 
-<h4>VoteSettings</h4>
-<ul>
-    <li><code>RememberPlayedMaps</code> - Number of recently played maps excluded from upcoming votes.</li>
-    <li><code>RememberNominatedMaps</code> - Number of recently nominated maps kept in nomination cooldown. <code>0</code> disables cooldown.</li>
-    <li><code>MapsInVote</code> - Number of maps shown in a vote.</li>
-    <li><code>VotesToWin</code> - Vote ratio required to win or start threshold-based actions. Example: <code>0.6</code> means 60%.</li>
-    <li><code>AllowNominate</code> - Allows players to nominate maps.</li>
-    <li><code>NominationsMenuMode</code> - Nomination menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
-    <li><code>EndMapVoteMenuMode</code> - End-of-map vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
-    <li><code>YesNoCS2NativeVote</code> - Selects native CS2 voting for "Vote to Change Map or Not" when true and a chat menu when false. The existing <code>YesNoVotePanorama</code> key is read if the new key is absent.</li>
-    <li><code>PanoramaSFUIString</code> - SFUI string used by the native CS2 vote.</li>
-    <li><code>EndMapVoteKeepPanorama</code> - Keeps the Panorama map vote open after voting when true. Defaults to false.</li>
-    <li><code>VotingTime</code> - Duration in seconds for map votes.</li>
-    <li><code>ExtendMapInVote</code> - Adds the "Extend Map" option to map votes.</li>
-    <li><code>ExtendMapTimeMinutes</code> - Number of minutes added when "Extend Map" wins.</li>
-    <li><code>MaxExtendMapCount</code> - Maximum number of times the current map can be extended. <code>0</code> means unlimited.</li>
-    <li><code>ChangeMapAfterVote</code> - Changes the map after vote completion when the vote is not already configured as an immediate change.</li>
-    <li><code>SpectatorsCanVote</code> - Allows or blocks spectator voting.</li>
-    <li><code>IncludeNoVote</code> - Adds a "No Vote" option to vote menus.</li>
-</ul>
-
-<h4>RTVSettings</h4>
-<ul>
-    <li><code>AllowRTV</code> - Enables Rock The Vote.</li>
-    <li><code>RTVDelayFromStart</code> - Initial delay in seconds before RTV is allowed. If this is <code>0</code> or below, RTV is available immediately after the match starts.</li>
-    <li><code>IntervalBetweenRTV</code> - Cooldown in seconds after an RTV starts before another RTV can start.</li>
-    <li><code>NoRTVafterRoundsPlayed</code> - Blocks RTV after this many rounds have been played. <code>0</code> disables this restriction.</li>
-</ul>
-
-<h4>PoolVoteSettings</h4>
-<ul>
-    <li><code>Enable</code> - Enables player/admin pool voting.</li>
-    <li><code>DefaultPool</code> - Preferred active pool name when the mapcycle is loaded. If empty or not found, the first available pool is used.</li>
-    <li><code>DelayFromStart</code> - Initial delay in seconds before pool voting is available.</li>
-    <li><code>IntervalBetweenVotes</code> - Cooldown in seconds after a pool vote starts before another pool vote can start.</li>
-    <li><code>VotesToWin</code> - Required player vote ratio to start a pool vote. If <code>0</code>, <code>VoteSettings.VotesToWin</code> is used.</li>
-    <li><code>VotingTime</code> - Time in seconds for players to choose a pool after the pool vote menu opens.</li>
-    <li><code>BlockBeforeMapVoteSeconds</code> - In time-limit mode, blocks pool voting when the scheduled map vote is this many seconds away or closer.</li>
-    <li><code>BlockBeforeMapVoteRounds</code> - In round-wins mode, blocks pool voting when the scheduled map vote is this many rounds away or closer.</li>
-    <li><code>MenuMode</code> - Pool vote menu mode: <code>wasd</code>, <code>chat</code>, or <code>panorama</code>. Empty values fall back to <code>wasd</code>.</li>
-</ul>
-
-<h4>WinDrawSettings</h4>
-<ul>
-    <li><code>VoteDependsOnRoundWins</code> - Enables round/win based vote timing.</li>
-    <li><code>TriggerRoundsBeforeEnd</code> - Number of rounds before the end of the match to start the vote.</li>
-    <li><code>TriggerRoundsBeforeEndVoteAtRoundStart</code> - Starts the scheduled vote on round start when true, or round end when false.</li>
-    <li><code>TriggerVoteAtRoundStartSecondsFromStart</code> - Delay in seconds from round start before starting the vote.</li>
-    <li><code>ChangeMapAfterWinDraw</code> - Changes the map after the win/draw event if a next map has been selected.</li>
-</ul>
-
-<h4>TimeLimitSettings</h4>
-<ul>
-    <li><code>VoteDependsOnTimeLimit</code> - Enables time-limit based vote timing using <code>mp_timelimit</code>.</li>
-    <li><code>TriggerSecondsBeforeEnd</code> - Number of seconds before the time limit ends to start the vote.</li>
-    <li><code>ChangeMapAfterTimeLimit</code> - Changes to the selected map when the time limit expires.</li>
-    <li><code>VoteNextRoundStartAfterTrigger</code> - Starts the vote at the next round start after the time-limit trigger.</li>
-    <li><code>VoteRoundEndAfterTrigger</code> - Starts the vote at round end after the time-limit trigger.</li>
-    <li><code>MinutesExtendTimeLimitToRoundEnd</code> - Temporarily extends the time limit so the delayed round-start or round-end vote can happen.</li>
-</ul>
-
-<h4>DiscordSettings</h4>
-<ul>
-    <li><code>DiscordWebhook</code> - Discord webhook URL used for map reports.</li>
-    <li><code>DiscordMessageMapStart</code> - Reports map starts to Discord.</li>
-    <li><code>DiscordMessageAfterVote</code> - Reports map vote results to Discord.</li>
-    <li><code>PictureExtension</code> - File extension used when building map image URLs for Discord embeds.</li>
-</ul>
-
-<h4>MenuSettings</h4>
-<ul>
-    <li><code>DisplayVotesCount</code> - Shows vote counters next to options in WASD vote menus.</li>
-    <li><code>SoundInMenu</code> - Enables menu navigation sounds.</li>
-    <li><code>FreezePlayerInMenu</code> - Freezes regular players while they use WASD menus.</li>
-    <li><code>FreezeAdminInMenu</code> - Freezes admins while they use WASD admin menus.</li>
-    <li><code>FreezeMode</code> - Freeze method used by the menu.</li>
-    <li><code>ScrollUp</code>, <code>ScrollDown</code>, <code>Choose</code>, <code>Back</code>, <code>Exit</code> - Button bindings for WASD menus.</li>
-</ul>
-
-<h4>OtherSettings</h4>
-<ul>
-    <li><code>PrintPlayersChoiceInChat</code> - Prints player choices to everyone instead of only to the player.</li>
-    <li><code>PrintNextMapForAll</code> - Prints <code>nextmap</code> output to all players.</li>
-    <li><code>DelayBeforeChangeSeconds</code> - Delay before changing the map after configured vote/end events.</li>
-    <li><code>VoteStartSound</code> - Sound played when a map vote starts.</li>
-    <li><code>RandomMapOnStart</code> - Changes to a random map after server start.</li>
-    <li><code>RandomMapOnStartDelay</code> - Delay before random map change after server start.</li>
-    <li><code>LastDisconnectedChangeMap</code> - Changes to a random map after the last player disconnects.</li>
-    <li><code>WorkshopMapProblemCheck</code> - Detects workshop map load failures and retries/falls back to random map handling.</li>
-    <li><code>TvStopRecord</code> - Stops TV recording before map changes.</li>
-    <li><code>DefaultMapWeight</code> - Default random selection weight for maps with <code>weight = -1</code>.</li>
-    <li><code>LowPlayerMaxPlayers</code> - Maximum real player count, including spectators, for low-player mode.</li>
-    <li><code>LowPlayerMaps</code> - Map list used while low-player mode is active. Entries use the same format as normal map entries.</li>
-</ul>
-
-<h2>How New Features Work</h2>
-
-<h3>Pool Voting</h3>
-<p>Players can request a pool vote with <code>rtm</code>, <code>!rtm</code>, <code>/rtm</code>, <code>css_rtm</code>, or <code>!css_rtm</code>. Admins can also start a pool vote from <code>css_maps</code>.</p>
-<p>Pool voting has two stages:</p>
-<ol>
-    <li>Players first vote to start a pool vote, similar to RTV.</li>
-    <li>When the threshold is reached, the plugin opens a menu where players choose the pool.</li>
-</ol>
-<p>A pool wins only if it is the single option with the highest vote count. If no one votes, the result is tied, or the current pool wins, the active pool stays unchanged. If a different pool wins, it becomes the active pool and pool-sensitive state is cleared.</p>
-<p>If a map vote is due while a pool vote is in progress, the map vote is queued and starts after the pool vote finishes.</p>
-<p>Pool voting requires at least two pools and exactly one automatic map vote mode: either time-limit based voting or round/win based voting. If both are enabled or both are disabled, pool voting is disabled to avoid ambiguous timing.</p>
-
-<h3>Low-Player Pool</h3>
-<p>Low-player maps are configured in <code>OtherSettings.LowPlayerMaps</code>. This list is separate from normal map pools and does not appear in pool votes.</p>
-<p>Low-player mode is active when the number of real players, including spectators, is less than or equal to <code>OtherSettings.LowPlayerMaxPlayers</code>.</p>
-<p>When active, normal map votes, RTV, and automatic random map changes use <code>LowPlayerMaps</code>. When the player count rises above the threshold, the plugin returns to the normal active pool.</p>
-
-<h3>Menu Modes</h3>
-<p><code>wasd</code> opens the standard HTML menu, <code>chat</code> or <code>chatmenu</code> opens the CounterStrikeSharp chat menu, and <code>panorama</code> uses the addon's Panorama resources. Voting and nomination settings retain the existing <code>both</code> mode for WASD and chat. Empty and unknown values fall back to <code>wasd</code>.</p>
-<p>The admin "Vote to Change Map or Not" flow uses <code>VoteSettings.YesNoCS2NativeVote</code> to choose native CS2 voting or chat. <code>EndMapVoteMenuMode</code> selects the interface for the next-map vote.</p>
-
-<h3>Panorama configuration</h3>
-
-| Setting | Menu | Supported modes |
+| Goal | Profile | What to expect |
 | --- | --- | --- |
-| `VoteSettings.EndMapVoteMenuMode` | Next-map vote, including RTV | `wasd`, `chat`, `both`, `panorama` |
-| `VoteSettings.NominationsMenuMode` | `!nominate` | `wasd`, `chat`, `both`, `panorama` |
-| `PoolVoteSettings.MenuMode` | Pool vote | `wasd`, `chat`, `both`, `panorama` |
-| `MenuSettings.MapChooserAdminMenu` | Administrative menus in `css_maps` | `wasd`, `panorama` |
-| `MenuSettings.PanoramaControlMode` | Input for GG1MapChooser Panorama menus | `wasd`, `mouse`, `both` |
+| First test or another plugin controls the match | [Starter](examples/GG1MapChooser.json) | Start votes manually, through RTV or with a server command. |
+| Vote near the time limit | [Timed](examples/GG1MapChooser.timed.json) | Set a positive server time limit, for example `mp_timelimit 20` in minutes. A 25-second vote starts 60 seconds before the limit. GG1MapChooser handles the change. |
+| Vote near the last round and let players choose a pool | [Rounds and pools](examples/GG1MapChooser.pools.json) | Set `mp_maxrounds` to at least 2, for example `24`. Also copy [the two-pool list](examples/GGMCmaps.pools.json) to `csgo/cfg/GGMCmaps.json`. Voting starts with two rounds or wins remaining. |
+| Test custom menus | [Panorama](examples/GG1MapChooser.panorama.json) | Use after mounting the addon. This profile keeps manual timing and enables keyboard and mouse input. |
 
-Panorama uses the existing titles, movement settings, and menu bindings. For next-map votes, `MenuSettings.DisplayVotesCount` controls the vote totals in both WASD and Panorama. Each menu keeps its existing count policy.
+Use one automatic trigger at a time. Pool voting requires **exactly one** trigger and at least two non-empty pools. With the pool profile, type `rtm` in chat after the initial delay. Enough requests open a second vote to choose a pool. A tie keeps the current pool. Switching pools clears nominations and the pending next map.
 
-Set `MenuSettings.ShowMapThumbnails` to `true` to show images in Panorama map lists. Place `GG1MapPreviews.json` in `csgo/cfg`, next to `GGMCmaps.json`, to map keys to client texture resources. The addon supplies a shared placeholder for any map without a usable entry. With thumbnails disabled, the preview column collapses.
+See [all settings](docs/configuration.md) for smaller map lists on quiet servers, extensions, Discord messages and vote timing.
 
-When preparing addon resources, use a flat folder of images named after map keys. The preparation script uses a matching local image first, requests a Workshop preview only when the local image is missing, then uses the shared placeholder if no image is available. It rebuilds every `.vtex` descriptor for `panorama/images/custom_game/mappreview/`. [Preview scripts guide](scripts/README.md)
+## Optional Panorama menus
 
-<h3>Nomination Cooldown</h3>
-<p>When <code>VoteSettings.RememberNominatedMaps</code> is greater than <code>0</code>, nominated maps from completed votes are added to a recent nomination cooldown list. Maps in this list cannot be nominated again and are shown as disabled entries in nomination menus.</p>
-<p>This is a map-count based cooldown, not a time-based cooldown.</p>
+Panorama adds a graphical ballot with up to five map cards, a countdown and optional vote totals. The **No Vote** and **Extend Map** buttons sit beside the cards. Each menu can be switched independently. The native CS2 yes/no vote works without this addon.
 
-<h3>Maximum Map Extend Count</h3>
-<p><code>VoteSettings.MaxExtendMapCount</code> limits how many times the current map can be extended through the <code>Extend Map</code> vote option. <code>0</code> means unlimited. The counter resets with the map state.</p>
+### Build your own addon
 
-<h3>Immediate RTV</h3>
-<p>If <code>RTVSettings.AllowRTV</code> is true and <code>RTVSettings.RTVDelayFromStart</code> is <code>0</code> or below, RTV is available immediately after the match starts. After an RTV starts, <code>RTVSettings.IntervalBetweenRTV</code> is still used as the cooldown before another RTV can start.</p>
+1. In **CS2 Workshop Tools** on Windows, create or open your addon. Extract the Panorama ZIP into `content/csgo_addons/<your_addon>/` so it contains `panorama/layout/custom_game/`.
+2. Compile the layouts, styles and textures in Workshop Tools. Publish or update your own addon and configure your server to load it. Check that joining clients load the same version.
+3. For the supplied placeholder, copy [GG1MapPreviews.json](examples/GG1MapPreviews.json) to `csgo/cfg/` beside the map list. For individual pictures, [generate a matching ZIP and JSON](#custom-map-pictures) before compiling.
+4. In `GG1MapChooser.json`, change only `VoteSettings.EndMapVoteMenuMode` to `"panorama"` first. Restart, join and run `ggmc_mapvote_start 30` from the server console. Enable thumbnails with `MenuSettings.ShowMapThumbnails` when ready.
 
-<h2>Configuration Example</h2>
-<pre><code>{
-  "VoteSettings": {
-    "RememberNominatedMaps": 3,
-    "NominationsMenuMode": "wasd",
-    "EndMapVoteMenuMode": "wasd",
-    "YesNoCS2NativeVote": true,
-    "PanoramaSFUIString": "#SFUI_Vote_None",
-    "MaxExtendMapCount": 2
-  },
-  "PoolVoteSettings": {
-    "Enable": true,
-    "DefaultPool": "Small Maps",
-    "DelayFromStart": 90,
-    "IntervalBetweenVotes": 120,
-    "VotesToWin": 0.6,
-    "VotingTime": 20,
-    "BlockBeforeMapVoteSeconds": 30,
-    "BlockBeforeMapVoteRounds": 1,
-    "MenuMode": "wasd"
-  },
-  "MenuSettings": {
-    "DisplayVotesCount": true,
-    "MapChooserAdminMenu": "wasd",
-    "PanoramaControlMode": "wasd",
-    "ShowMapThumbnails": false
-  },
-  "OtherSettings": {
-    "LowPlayerMaxPlayers": 8,
-    "LowPlayerMaps": {
-      "gg_small_map": {
-        "ws": false,
-        "display": "Small Map",
-        "mapid": "",
-        "minplayers": 0,
-        "maxplayers": 8,
-        "weight": 1
-      }
-    }
-  }
-}
-</code></pre>
+The ZIP contains source files and a generic image. You supply the compiled addon and its distribution. Copying the source ZIP into the server’s plugins folder will not make the menus visible.
 
-<h3>Discord Message Configuration</h3>
-<p>Define the text you want to display in <code>csgo/addons/counterstrikesharp/configs/plugins/GG1MapChooser/NextMapMessage.json</code>:</p>
-<ul>
-    <li>The config file is created automatically if it does not exist.</li>
-    <li>You can modify or localise the text, for example: <code>content = "Next map: "</code>.</li>
-    <li>To display map pictures, set the image folder URL in the message template.</li>
-    <li>Map images must follow the naming convention <code>&lt;mapname&gt;.&lt;PictureExtension&gt;</code>.</li>
-</ul>
+| Setting | Accepted values |
+| --- | --- |
+| `VoteSettings.EndMapVoteMenuMode` (including RTV) | `wasd`, `chat`, `both`, `panorama` |
+| `VoteSettings.NominationsMenuMode` | `wasd`, `chat`, `both`, `panorama` |
+| `PoolVoteSettings.MenuMode` | `wasd`, `chat`, `both`, `panorama` |
+| `MenuSettings.MapChooserAdminMenu` | `wasd`, `panorama` |
+| `MenuSettings.PanoramaControlMode` | `wasd`, `mouse`, `both` |
 
-<h2>Usage</h2>
-<ul>
-    <li><strong>RTV:</strong> Players can use <code>rtv</code>, <code>!rtv</code>, or <code>/rtv</code>.</li>
-    <li><strong>Pool Voting:</strong> Players can use <code>rtm</code>, <code>!rtm</code>, <code>/rtm</code>, <code>css_rtm</code>, or <code>!css_rtm</code>.</li>
-    <li><strong>Nominating:</strong> Players can use <code>nominate</code>, <code>!nominate &lt;mapname&gt;</code>, or the <code>yd</code> alias.</li>
-    <li><strong>Revote:</strong> Players can use <code>revote</code> to reopen the active vote menu and change their vote.</li>
-    <li><strong>Next Map:</strong> Players can use <code>nextmap</code> to see the selected next map.</li>
-    <li><strong>Time Left:</strong> Players can use <code>timeleft</code> to see time or round information, depending on the active vote mode.</li>
-</ul>
+For a **menu**, `both` opens WASD and chat. For **Panorama controls**, `both` enables keyboard and mouse. If a player is using another interactive menu managed by GG1MapChooser, the map ballot waits for it to close. Everyone shares the original deadline.
 
-<h2>Setup Examples</h2>
-<ul>
-    <li>If another plugin ends the game and only needs GG1MapChooser to select the next map, use <code>ggmc_mapvote_start</code>.</li>
-    <li>If another plugin needs GG1MapChooser to select and immediately change to the winning map, use <code>ggmc_mapvote_with_change</code>.</li>
-    <li>For round/win based voting, enable <code>WinDrawSettings.VoteDependsOnRoundWins</code>, configure <code>TriggerRoundsBeforeEnd</code>, and decide whether the vote should start on round start or round end.</li>
-    <li>For time-limit based voting, enable <code>TimeLimitSettings.VoteDependsOnTimeLimit</code> and make sure <code>TriggerSecondsBeforeEnd</code> leaves enough time for <code>VoteSettings.VotingTime</code>.</li>
-    <li>For pool voting, use a pool-based <code>GGMCmaps.json</code> with at least two pools and enable <code>PoolVoteSettings.Enable</code>.</li>
-    <li>For low-player maps, fill <code>OtherSettings.LowPlayerMaps</code> and set <code>OtherSettings.LowPlayerMaxPlayers</code> to the desired threshold.</li>
-</ul>
+### Custom map pictures
 
-<h2>Plugin Commands</h2>
-<h3>Player Commands</h3>
-<ul>
-    <li><code>rtv</code> - Rock The Vote.</li>
-    <li><code>rtm</code> / <code>css_rtm</code> - Request a map pool vote.</li>
-    <li><code>nominate</code> - Open nomination menu.</li>
-    <li><code>nominate &lt;mapname&gt;</code> - Nominate a specific map.</li>
-    <li><code>yd</code> - Nomination alias.</li>
-    <li><code>revote</code> - Reopen the active vote menu.</li>
-    <li><code>nextmap</code> - Show the selected next map.</li>
-    <li><code>timeleft</code> - Show remaining time or round information.</li>
-</ul>
+From the plugin **source repository**, put images such as `de_mirage.png` in one folder. Include your own `default.png` for missing images. Run this command with Python 3.10+ and Make, replacing both paths.
 
-<h3>Admin Commands</h3>
-<ul>
-    <li><code>css_maps</code> / <code>!maps</code> - Opens the admin map menu.</li>
-    <li><code>ggmap &lt;partofmapname&gt;</code> - Quickly find and change to a map by partial name.</li>
-    <li><code>ggmap &lt;exactmapname&gt;</code> - Server-side exact map change command for scripts/plugins.</li>
-    <li><code>setnextmap</code> - Set the next map without starting a vote.</li>
-</ul>
+```sh
+make pack_panorama MAP_LIST="/path/to/GGMCmaps.json" PREVIEWS="/path/to/pictures"
+```
 
-<h3>External Controls</h3>
-<ul>
-    <li><code>ggmc_mapvote_start [time]</code> - Starts a map vote externally and sets <code>nextlevel</code> to the winning map.</li>
-    <li><code>ggmc_mapvote_with_change [time]</code> - Starts a map vote externally and changes map after the vote ends.</li>
-    <li><code>ggmc_auto_mapchange</code> - Changes to a random valid map.</li>
-    <li><code>ggmc_nortv</code> - Temporarily disables RTV.</li>
-    <li><code>ggmc_change_nextmap</code> - Immediately changes to the previously selected next map.</li>
-    <li><code>reloadmaps</code> - Reloads <code>GGMCmaps.json</code>.</li>
-</ul>
+Compile the resulting `dist/ggmc-panorama.zip` as above and install its paired `dist/GG1MapPreviews.json` in `csgo/cfg/`. Local 320 × 180 PNG files work without Pillow. JPEGs, resizing and Workshop downloads require Pillow. For missing local images the script can send the map IDs to Steam. Provide every picture locally to avoid those requests.
 
-<h2>Suggested Server Testing</h2>
-<ul>
-    <li>Start with a pool-based <code>GGMCmaps.json</code> containing at least two pools.</li>
-    <li>Set <code>PoolVoteSettings.Enable = true</code>.</li>
-    <li>Use <code>rtm</code>, <code>!rtm</code>, or <code>css_rtm</code> and confirm that a pool vote starts after the configured vote threshold.</li>
-    <li>Confirm that ties and votes for the current pool keep the existing active pool.</li>
-    <li>Switch pools from <code>css_maps</code> and confirm that nominations and pending selected maps are cleared.</li>
-    <li>Set <code>LowPlayerMaxPlayers</code> above the current online count and confirm RTV/map vote uses <code>LowPlayerMaps</code>.</li>
-    <li>Test <code>NominationsMenuMode</code>, <code>EndMapVoteMenuMode</code>, and <code>PoolVoteSettings.MenuMode</code> with <code>wasd</code>, <code>chat</code>, and <code>panorama</code>.</li>
-    <li>Set <code>RememberNominatedMaps</code> above <code>0</code>, nominate a map, complete a vote, and confirm the map cannot be nominated again until it leaves cooldown.</li>
-    <li>Set <code>MaxExtendMapCount = 1</code>, enable <code>ExtendMapInVote</code>, extend once, and confirm the extend option is not available again on the same map.</li>
-    <li>Set <code>RTVDelayFromStart = 0</code> and confirm RTV is available immediately after the match starts.</li>
-</ul>
+## Commands
 
-<h2>Important Notes About Usage</h2>
-<ul>
-    <li>If the server has an assigned Workshop collection (<code>+host_workshop_collection [collection number]</code>), map names from that collection can be used without <code>mapid</code>.</li>
-    <li>If Workshop maps are not from the assigned collection, fill in <code>mapid</code>.</li>
-    <li>If <code>mapid</code> is missing for a Workshop map outside the collection, the server might not be able to change to it by name.</li>
-    <li>Workshop map names should match the actual Workshop names exactly, especially when <code>WorkshopMapProblemCheck</code> is enabled.</li>
-    <li>Pool voting requires at least two pools.</li>
-    <li>Pool voting must happen before the next map vote. It can be blocked by <code>BlockBeforeMapVoteSeconds</code> or <code>BlockBeforeMapVoteRounds</code>.</li>
-    <li>If both <code>VoteDependsOnTimeLimit</code> and <code>VoteDependsOnRoundWins</code> are enabled, or both are disabled, pool voting is disabled.</li>
-    <li>Low-player maps are separate from normal pools and do not appear in pool votes.</li>
-</ul>
+### Players
 
-<h2>Plugin Compilation</h2>
+| Where | Command | Action |
+| --- | --- | --- |
+| Chat | `rtv`, `!rtv`, `/rtv` | Request an early map vote. |
+| Chat | `rtm`, `!rtm`, `/rtm` | Request a pool vote if enabled. The client console also accepts `css_rtm`. |
+| Chat | `nominate` or `yd` | Open the nomination menu. |
+| Chat | `nominate de_mirage` | Nominate a specific map before the vote. |
+| Chat | `nextmap` | Show the selected next map. |
+| Client console | `revote` | Reopen the current map ballot before it closes. Select again to replace your vote. |
+| Client console | `timeleft` | Check the active time or round limit. |
 
-1. Install the .NET 10 SDK and place the [ggmcAPI](https://github.com/ssypchenko/ggmcAPI) checkout at `../ggmcAPI`. Run `make plugin` to build the plugin into `dist/GG1MapChooser/`.
-2. Prepare the two resource files from the server's `GGMCmaps.json` and a folder of existing map images: `make pack_panorama MAP_LIST=path/to/GGMCmaps.json PREVIEWS=path/to/mapPreviews`.
-3. Extract the generated `dist/ggmc-panorama.zip` into the content root of your existing CS2 addon. The ZIP has `panorama/` at its root. Compile the addon with CS2 Workshop Tools on Windows and publish it to Workshop using your existing workflow.
-4. Copy the separate `dist/GG1MapPreviews.json` to `csgo/cfg` on the server, next to `GGMCmaps.json`. For a local check, mount the updated addon on the client and server, select `panorama` for the menu under test, and set `ShowMapThumbnails` as needed. Run `ggmc_mapvote_start 45` in the server console. Verify the images, placeholder, vote counts, and the `wasd` and `chat` modes.
+### Administrators
 
-See the [preview scripts guide](scripts/README.md) for the input rules, output paths, and installation steps.
+Player administrators need [the CounterStrikeSharp permission](https://docs.cssharp.dev/docs/admin-framework/defining-admins.html) `@css/changemap`. Use `!maps` in chat or `css_maps` in the client console for the admin menu. It can change or queue a map, start a vote, ask a yes/no question and manage pools.
 
-<h2>Plugin APIs</h2>
-<p>The plugin exposes these capabilities to other plugins.</p>
-<ul>
-    <li>Maps API:
-        <ul>
-            <li><code>public bool GGMC_IsVoteInProgress();</code> - returns whether a map vote is currently in progress.</li>
-        </ul>
-    </li>
-    <li>WASD Menu API:
-        <ul>
-            <li><code>public IWasdMenu CreateMenu(string title = "", bool freezePlayer = true, bool displayOptionsCount = false);</code> - creates a WASD menu.</li>
-            <li><code>public void OpenMainMenu(CCSPlayerController? player, IWasdMenu? menu);</code> - opens a menu as the main menu.</li>
-            <li><code>public void OpenSubMenu(CCSPlayerController? player, IWasdMenu? menu);</code> - opens a menu as a submenu.</li>
-            <li><code>public void CloseActiveMenu(IWasdMenu? menu);</code> - closes an active menu object.</li>
-            <li><code>public void CloseActiveMenu(CCSPlayerController? player);</code> - closes the player's active menu.</li>
-            <li><code>public BaseMenu MenuByType(string menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type name, including <code>panorama</code>.</li>
-            <li><code>public BaseMenu MenuByType(Type menuType, string title, BasePlugin plugin);</code> - creates an adapter menu by type, including <code>typeof(PanoramaMenu)</code>.</li>
-        </ul>
-    </li>
-</ul>
+| Console command | Action |
+| --- | --- |
+| `setnextmap de_mirage` | Queue an exact map key from the active list. |
+| `ggmap de_mirage` | Start a map change. A unique partial match also works. |
+| `reloadmaps` | Read the map list again and clear the preview cache. |
+| `mapweights` | Inspect weights in the active regular pool. This diagnostic also works for players. |
 
-<h2>Disclaimer</h2>
-<p>The plugin is provided <strong>"as-is"</strong> and fulfils the specific requirements it was designed for. Suggestions that benefit a broader user base are welcome.</p>
+### Server console and other plugins
 
-<h2>Credits</h2>
-<p>Thank you to <a href="https://forums.alliedmods.net/showthread.php?t=134190">UMC Mapchooser</a> for the main ideas.</p>
-<p>Special thanks to <a href="https://github.com/T3Marius/T3Menu-API">T3Marius</a> for WASD menu ideas and design.</p>
-<p>Thanks to:</p>
-<ul>
-    <li>crashzk for the Portuguese translation.</li>
-    <li>YuYueCraft for the Chinese translation.</li>
-</ul>
+| Command | Action |
+| --- | --- |
+| `ggmc_mapvote_start 30` | Choose the next map. With `ChangeMapAfterVote: false`, set `nextlevel` and leave the current map running. |
+| `ggmc_mapvote_with_change 30` | Vote, then start the change to the winner. |
+| `ggmc_change_nextmap` | Change to the queued map. **If none is queued, this picks a random eligible map.** |
+| `ggmc_auto_mapchange` | Start a change to a random eligible map. |
+| `ggmc_nortv` | Block RTV for now. This leaves the configuration unchanged. |
 
-<h2>Donations</h2>
-<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=APGJ8MXWRDX94">
-  <img src="https://www.paypalobjects.com/en_GB/i/btn/btn_donate_SM.gif" alt="Donate with PayPal" />
-</a>
-</body>
-</html>
+Both vote commands accept an optional duration from 1 to 58 seconds. If omitted or outside that range, the plugin uses `VoteSettings.VotingTime`. Immediate changes have a five-second countdown.
 
-### New Panorama API
+## Troubleshooting
 
-Select `panorama` for the menu you want to switch. Existing menu settings default to WASD.
-See the [Panorama API and template contract](docs/panorama-api.md) for input
-modes, shared menus, arbitrary panels and the third-party consumer example.
+| Symptom | Check first |
+| --- | --- |
+| `meta list` is unknown | Check Metamod and the server’s `gameinfo.gi` using the installation guide above. |
+| Plugin fails to load | Check the server log for a missing assembly. Verify the .NET runtime, the shared API and the directory names. Avoid `csgo/csgo/`. |
+| `GGMCmaps.json not found!` or `Could not load mapcycle!` | Check the exact path, filename, JSON syntax and at least one non-empty pool. Restart after fixing a failed start-up. |
+| No automatic vote | The starter profile is manual. Check the selected profile and the live value of `mp_timelimit` or `mp_maxrounds`. |
+| Too few maps | Check player limits, zero weights, the low-player list and `RememberPlayedMaps`. Reduce the history for a short list. |
+| No admin menu | Check `@css/changemap`, close other menus and wait for any current vote to finish. |
+| Panorama is invisible | Switch the affected menu back to `wasd` and restart. Verify that the compiled addon is mounted on both server and client. |
+| All pictures look the same | The starter pack uses one placeholder. For unique pictures, check the map keys and deploy the JSON from the same build as the addon. |
+| Two votes appear | Check for `both` mode, another map chooser or two plugins scheduling a vote. |
 
-## Local Panorama Viewer
+## For developers
 
-From the project root, run `make preview_panorama` and open
-[Panorama Viewer](http://127.0.0.1:4173). To use another port, run
-`make preview_panorama PREVIEW_PORT=4174`. If Make is unavailable, run
-`node tools/panorama-viewer/server.mjs`. The viewer requires Node.js and has no package dependencies.
+Use the .NET 10 SDK. Place the [ggmcAPI repository](https://github.com/ssypchenko/ggmcAPI) beside `GG1MapChooser/` so `../ggmcAPI/ggmcAPI.csproj` resolves. Use the API containing `IPanoramaMenuManager` (revision `75b2f2f` for this release). From the plugin directory run `dotnet build GG1MapChooser.csproj -c Release`. The plugin output is in `bin/Release/net10.0/`. The API build is in `../ggmcAPI/bin/Release/net10.0/`.
 
-The viewer loads templates from `Panorama/panorama/layout/custom_game` and reads
-the stylesheet referenced by each XML file. The template and scenario can be
-selected independently. To match the in-game layouts, use `admin_template.xml`
-with `!maps` and `map_votes_template.xml` with `!nominate` or `!rtv`. Map
-thumbnails use a shared PNG from the repository.
+| Capability | Interface | Purpose |
+| --- | --- | --- |
+| `ggmc:api` | `MCIAPI` | Check vote and menu state, update weights and listen for `CanVoteEvent`. |
+| `ggmc:wasdmanager` | `IWasdMenuManager` | Create and manage WASD menus or request a Panorama adapter with `MenuByType`. |
+| `ggmc:panorama` | `IPanoramaMenuManager` | Open menus, inspect input state and manage custom HUD panels. See the [API guide and C# example](docs/panorama-api.md). |
 
-The XML and CSS editors update the preview as you type. Drafts survive template
-switches and are cleared when you refresh the page. **Refresh** in the preview
-header resets the current template to its source files and restarts the scenario. You can
-download the edited files and copy them into the project. The browser preview
-emulates the main Panorama CSS properties.
+<details>
+<summary>Preview layouts locally with Node.js</summary>
 
-In the **Controls** panel, you can import `GG1MapChooser.json` and `GGMCmaps.json`,
-select a map pool, and adjust Panorama controls, key bindings, thumbnails, and
-vote settings. The `!rtv` scenario starts at the vote, after the RTV threshold
-has been reached. The `!maps` scenario lets you open the map, next-map, and map-pool
-selection menus. The viewer enables Panorama for all three scenarios by default.
+In the source repository, run `make preview_panorama` or `node tools/panorama-viewer/server.mjs`. Open [the local viewer](http://127.0.0.1:4173). Use `make preview_panorama PREVIEW_PORT=4174` to change the port. The viewer has no package dependencies.
 
-The downloaded configuration preserves fields from the imported config that
-were left unchanged. If you export without importing a config first, the
-plugin uses its defaults for omitted settings.
+Pair `admin_template.xml` with `!maps` and `map_votes_template.xml` with nominations or RTV. **Controls** imports the plugin and map JSON files, selects pools and adjusts input, thumbnails and voting. The RTV simulation starts after the request threshold. Exported settings retain untouched imported fields.
 
-### Preview a GunGame layout
+Edit XML or CSS to preview changes. Switching templates keeps drafts until you refresh the page. **Refresh** restores the current template. Download the edited source before leaving. To preview a GunGame layout, choose **Open XML and CSS**, select `gungame.xml` and `gungame.css`, then choose **Load files**. Use **Contents**, **Only**, **Show all** and **Preview values** to isolate elements and try sample data. Visibility and sample values affect the preview only.
 
-Select **Open XML and CSS** in **Mode**, choose the source `gungame.xml` and
-`gungame.css` from the GunGame project, then select **Load files**. The viewer
-reads both files in the browser. The XML supplies the object tree.
+The browser approximates the game on a 1280 × 720 canvas and substitutes some fonts and images. Check the compiled layout, proportions and HUD interaction in CS2. Run `node tools/panorama-viewer/server.mjs --build` to generate a static copy in `dist/panorama-viewer/`.
 
-Use **Only** to view an object by itself. Tick the boxes for the blocks you
-want to compare, or use **Show all**. Expand **Contents** to select an object
-inside a block. The match result can cover the other blocks when shown with
-them. Clear its box to inspect the HUD underneath.
+</details>
 
-Open **Preview values** to edit the example text and progress. The download
-buttons save the current XML and CSS editor contents. Preview values and
-visibility changes apply only to the preview. The browser uses substitutes
-for unavailable game images and fonts.
+## Credits and licence
 
-Run `node tools/panorama-viewer/server.mjs --build` to generate the static site in
-`dist/panorama-viewer`.
+Thanks to [UMC Mapchooser](https://forums.alliedmods.net/showthread.php?t=134190) for the original ideas, [T3Marius](https://github.com/T3Marius/T3Menu-API) for the WASD menu design, crashzk for the Portuguese translation and YuYueCraft for the Chinese translation.
+
+[MIT licence](LICENSE) · [Release notes](RELEASE_NOTES.md) · [Support development via PayPal](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=APGJ8MXWRDX94)

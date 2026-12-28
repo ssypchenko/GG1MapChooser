@@ -29,6 +29,7 @@
   "change.map": "直接更换地图",
   "votefor.map": "开始投票选择地图",
   "vote.changeornot": "投票决定是否更换地图",
+  "vote.changeornot.panorama": "投票决定是否更换地图",
   "vote.yes": "是",
   "vote.no": "否",
   "player.voteforchange": "{0} 投票 {green}是",

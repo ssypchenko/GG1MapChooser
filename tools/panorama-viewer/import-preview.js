@@ -231,9 +231,8 @@ export function createImportPreview(panel, render, mapPreviewUrl) {
                 };
             }, { mapPreviewUrl, imported: true });
             if (xmlError) throw xmlError;
-            const resources = styled && /s2r:\/\/panorama\/images\/|\bStratum2\b/i.test(lastCss);
             return draft.xmlName + ' / ' + draft.cssName +
-                (resources ? ' · Game images and fonts may use browser substitutes.' : '');
+                ' · Browser preview (1280 × 720). Game fonts and images may use substitutes. Check final appearance in CS2.';
         },
     };
 }

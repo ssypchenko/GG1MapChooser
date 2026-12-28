@@ -1,0 +1,70 @@
+{
+  "Classic": {
+    "de_mirage": {
+      "ws": false,
+      "display": "Mirage",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "de_dust2": {
+      "ws": false,
+      "display": "Dust II",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "de_inferno": {
+      "ws": false,
+      "display": "Inferno",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "de_nuke": {
+      "ws": false,
+      "display": "Nuke",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    }
+  },
+  "Variety": {
+    "de_ancient": {
+      "ws": false,
+      "display": "Ancient",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "de_anubis": {
+      "ws": false,
+      "display": "Anubis",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "de_overpass": {
+      "ws": false,
+      "display": "Overpass",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    },
+    "cs_office": {
+      "ws": false,
+      "display": "Office",
+      "mapid": "",
+      "minplayers": 0,
+      "maxplayers": 0,
+      "weight": 1
+    }
+  }
+}

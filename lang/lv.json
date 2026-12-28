@@ -29,6 +29,7 @@
   "change.map": "Mainīt karti",
   "votefor.map": "Sākt balsošanu par karti",
   "vote.changeornot": "Balsot par kartes maiņu vai nē",
+  "vote.changeornot.panorama": "Balsot par kartes maiņu vai nē",
   "vote.yes": "Jā",
   "vote.no": "Nē",
   "player.voteforchange": "{0} nobalsoja {green}Jā",

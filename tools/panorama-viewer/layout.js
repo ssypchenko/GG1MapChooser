@@ -57,6 +57,7 @@ function browserCss(source, mapPreviewUrl, imported) {
     if (!imported) return css;
 
     return css
+        .replace(/width\s*:\s*fit-children\b/gi, 'width: fit-content')
         .replace(/horizontal-align\s*:\s*(left|center|right)\b/gi,
             (_, align) => '--panorama-horizontal: ' + axis[align.toLowerCase()])
         .replace(/\bclip\s*:\s*rect\(\s*([\d.]+)%,\s*([\d.]+)%,\s*([\d.]+)%,\s*([\d.]+)%\s*\)/gi,
