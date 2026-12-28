@@ -1,60 +1,24 @@
-# Подготовка ресурсов Panorama
+# Preparing Panorama resources
 
-Для сборки нужны Python 3.10+ и GNU Make. Pillow нужен для JPG, PNG с размером, отличным от 320 × 180, и загрузки превью из Workshop. Готовые PNG размером 320 × 180 скрипт может использовать без Pillow. Запускай команду из корня репозитория.
-
-## Входные данные
-
-- `GGMCmaps.json` с сервера. Поддерживаются плоский список и список карт по пулам.
-- Папка с готовыми изображениями карт в форматах PNG, JPG или JPEG. Файл должен называться так же, как ключ карты. Например, `gg_giza.png` для ключа `gg_giza`.
-
-Собери два конечных файла:
+Run the commands from the GG1MapChooser source directory with Python 3.10+ and GNU Make. Use a flat folder of images named after internal map keys, such as `de_mirage.png`. Both flat and pooled map lists are supported.
 
 ```sh
-make pack_panorama MAP_LIST="/path/to/GGMCmaps.json" PREVIEWS="/path/to/mapPreviews"
+make pack_panorama MAP_LIST="/path/to/GGMCmaps.json" PREVIEWS="/path/to/pictures"
 ```
 
-По умолчанию команда создаёт:
+The command generates `dist/ggmc-panorama.zip` and `dist/GG1MapPreviews.json` together. It refuses to overwrite either file. Use `PANORAMA_ARCHIVE` and `PREVIEW_CONFIG` to choose new output paths for a later build.
 
-```text
-dist/ggmc-panorama.zip
-dist/GG1MapPreviews.json
-```
+## Pictures
 
-Можно задать другие пути через `PANORAMA_ARCHIVE` и `PREVIEW_CONFIG`. Команда не перезаписывает существующие файлы. Для повторной сборки укажи новые пути или перемести предыдущие результаты.
+- Use PNG, JPG or JPEG files. The builder prefers local images. For missing pictures with a `mapid`, it requests preview information from Steam Workshop. Supply all images locally to avoid these requests.
+- Use a 320 × 180 PNG for direct copying. JPEGs, resizing and Workshop downloads require Pillow. Images are normalised to 320 × 180 pixels. The script regenerates each `.vtex` descriptor.
+- Include `default.png` in the picture folder to replace the repository fallback. The release uses the neutral image in `examples/previews/`. Missing pictures share that default.
+- Use letters, digits, underscores and hyphens for map keys. The name `default` is reserved. If a map appears in several pools, keep its Workshop ID consistent.
 
-## Как выбираются изображения
+## Install the pair
 
-1. Если в `PREVIEWS` есть файл `<ключ карты>.png`, `.jpg` или `.jpeg`, скрипт использует его. Для этой карты скрипт не запрашивает данные и изображение из Steam Workshop.
-2. Если локального изображения нет, скрипт запрашивает превью Workshop по `mapid` из `GGMCmaps.json`.
-3. Если `mapid` отсутствует, запрос завершился ошибкой или изображение недоступно, скрипт назначает общее изображение `default.png`.
+1. Extract the ZIP into the content directory of your addon. Keep `panorama/` at its root, with `layout/custom_game/`, `styles/custom_game/` and `images/custom_game/mappreview/` inside it.
+2. Compile in CS2 Workshop Tools on Windows, publish your own addon and load the same build on the server and clients.
+3. Put the paired `GG1MapPreviews.json` in `csgo/cfg/` beside the map list. The JSON maps keys to `s2r://panorama/images/custom_game/mappreview/` texture paths. The generated stylesheet must match the JSON.
 
-Изображения приводятся к PNG размером 320 × 180. Скрипт создаёт `.vtex` заново для каждого изображения. Исходные `.vtex` не копируются. Поэтому старые пути вроде `panorama/images/mapPreviews/...` не попадут в результат: новые файлы будут ссылаться на `panorama/images/custom_game/mappreview/...`.
-
-В репозитории уже есть общее изображение по умолчанию. При необходимости локальный `default.png` в папке превью заменяет его.
-
-## Результат
-
-ZIP содержит только папку `panorama/` в корне:
-
-```text
-panorama/
-├── layout/custom_game/
-├── styles/custom_game/
-└── images/custom_game/mappreview/
-    ├── default.png
-    ├── default.vtex
-    ├── <ключ карты>.png
-    └── <ключ карты>.vtex
-```
-
-Отдельный `GG1MapPreviews.json` сопоставляет ключи карт с ресурсами `s2r://panorama/images/custom_game/mappreview/...`. Для карты без своего изображения указывается общий ресурс `default.vtex`.
-
-Подготовка заканчивается на этих двух файлах. Она не сканирует FTP или папку игровых карт, не формирует инвентарь VPK и не создаёт диагностический JSON.
-
-## Компиляция и установка
-
-1. Распакуй содержимое ZIP в content-каталог существующего аддона так, чтобы папка `panorama/` оказалась в корне.
-2. Скомпилируй и опубликуй аддон обычным способом через CS2 Workshop Tools на Windows.
-3. Скопируй отдельный `GG1MapPreviews.json` в `csgo/cfg` на сервере, рядом с `GGMCmaps.json`.
-
-`make plugin` отдельно собирает DLL плагина. `make preview_panorama` запускает локальный просмотрщик и не участвует в подготовке файлов аддона.
+The builder prepares source files only. It does not inspect FTP servers or game map folders, build a VPK inventory or compile the addon. `make plugin` builds the plugin separately. `make preview_panorama` starts the local viewer.
