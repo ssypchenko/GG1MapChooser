@@ -12,6 +12,8 @@
     "PanoramaSFUIString": "#SFUI_Vote_None",
     "VotingTime": 25,
     "ExtendMapInVote": false,
+    "ExtendMapTimeOrRounds": "time",
+    "ExtendMapTimeRounds": 12,
     "ExtendMapTimeMinutes": 10,
     "MaxExtendMapCount": 0,
     "ChangeMapAfterVote": false,
@@ -20,6 +22,7 @@
   },
   "RTVSettings": {
     "AllowRTV": true,
+    "MapChangeAfterRoundEnd": false,
     "RTVDelayFromStart": 90,
     "IntervalBetweenRTV": 120,
     "NoRTVafterRoundsPlayed": 0

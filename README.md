@@ -1,8 +1,8 @@
-# GG1MapChooser 2.0.0
+# GG1MapChooser 2.1.0
 
 GG1MapChooser lets players nominate maps, vote for the next map and request an early change on a Counter-Strike 2 server. Administrators can also set the next map, choose a map pool or start a vote. It runs on CounterStrikeSharp.
 
-**Start with the server ZIP and the built-in WASD menu.** You can run your first vote without a Workshop addon. [Upgrading from 1.8.1? Start here](#upgrade-from-181).
+**Start with the server ZIP and the built-in WASD menu.** You can run your first vote without a Workshop addon. Upgrading from [2.0.0](#upgrade-from-200) or [1.8.1](#upgrade-from-181)?
 
 [First installation](#first-installation) · [First vote](#run-your-first-vote) · [Map list](#edit-the-map-list) · [Automatic voting](#choose-when-to-vote) · [Panorama](#optional-panorama-menus) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [All settings](docs/configuration.md)
 
@@ -18,12 +18,12 @@ You need access to the server files and the **server console** in your hosting p
 
 ### 2. Download and copy the files
 
-Open [GitHub Releases](https://github.com/ssypchenko/GG1MapChooser/releases) and expand **Assets** under v2.0.0.
+Open [GitHub Releases](https://github.com/ssypchenko/GG1MapChooser/releases) and expand **Assets** under v2.1.0.
 
 | Download | When to use it |
 | --- | --- |
-| `GG1MapChooser.2.0.0.zip` | Every server. Includes the compiled plugin, shared API, Newtonsoft.Json, translations, starter settings and examples. |
-| `GG1MapChooser.Panorama.2.0.0.zip` | Optional source files for your own CS2 addon. |
+| `GG1MapChooser.2.1.0.zip` | Every server. Includes the compiled plugin, shared API, Newtonsoft.Json, translations, starter settings and examples. |
+| `GG1MapChooser.Panorama.2.1.0.zip` | Optional source files for your own CS2 addon. |
 | GitHub’s **Source code** downloads | For developers who want to build from source. |
 
 1. Stop the server. Unpack the server ZIP **on your computer**.
@@ -54,7 +54,7 @@ The tree shows the main files. Keep the accompanying `.deps.json` and `.pdb` fil
 
 ### Run your first vote
 
-1. Start the server. Look for `GG1_MapChooser` and `v2.0.0` in the plugin list or start-up log. Check for map list errors too.
+1. Start the server. Look for `GG1_MapChooser` and `v2.1.0` in the plugin list or start-up log. Check for map list errors too.
 2. Run `mapweights` in the **server console**. With the starter list you should see eight map names and their weights.
 3. Join the server as a player. Type `nominate` in **game chat** and choose a map. With the default bindings, **W / S** move, **E** selects, **A** goes back and **R** closes the menu.
 4. Run the following command in the **server console** on a test server. It starts a real 30-second vote.
@@ -65,7 +65,27 @@ ggmc_mapvote_start 30
 
 5. Vote in the game. When voting finishes, type `nextmap` in chat. With the starter settings the winner becomes the next map and the current map continues. If nobody votes for a map, the plugin picks one from the ballot.
 
-The starter profile leaves automatic end-of-map voting off. It also disables random changes on start-up, random changes after the last player leaves and the legacy Workshop recovery option. Players can still request an early change with **RTV** (Rock the Vote). The initial delay is 90 seconds and the usual threshold is 60%. A successful RTV starts a vote and changes the map after the result.
+The starter profile leaves automatic end-of-map voting off. It also disables random changes on start-up, random changes after the last player leaves and the legacy Workshop recovery option. Players can still request an early change with **RTV** (Rock the Vote). The initial delay is 90 seconds and the usual threshold is 60%. By default, a successful RTV starts a vote and changes the map after the result. Set `RTVSettings.MapChangeAfterRoundEnd` to `true` to finish the round first.
+
+## Upgrade from 2.0.0
+
+1. Stop the server and back up the plugin and configuration. Replace `csgo/addons/counterstrikesharp/plugins/GG1MapChooser/` with the directory from the server ZIP. Keep your existing settings, map list, shared libraries and Panorama addon.
+2. Restart the server and check for `v2.1.0`. Try `!rtv` once during the initial delay. You should see one cooldown message. The same fix applies to `!rtm` on servers with pool voting enabled.
+3. On a Workshop map, type `!mapinfo` in chat. Only you receive the ID, map code and title. The plugin reads [local Workshop metadata](docs/configuration.md#current-map-details) in the background when the map loads.
+
+Existing settings retain the previous voting and extension behaviour. To let players finish the round after an RTV ballot, add `"MapChangeAfterRoundEnd": true` inside `RTVSettings`. The vote still opens as soon as enough players request it. The five-second changeover starts at the first round end after the result, even if another round began during voting.
+
+To offer 12 extra rounds, merge these fields into your existing `VoteSettings` object.
+
+```json
+{
+  "ExtendMapInVote": true,
+  "ExtendMapTimeOrRounds": "rounds",
+  "ExtendMapTimeRounds": 12
+}
+```
+
+For example, a winning extension raises `mp_maxrounds` from 24 to 36. With unlimited rounds (`mp_maxrounds 0`), the option is hidden. The default `"time"` mode still uses `ExtendMapTimeMinutes`. Each mode changes only its own limit. `MaxExtendMapCount` applies to both.
 
 ## Upgrade from 1.8.1
 
@@ -158,6 +178,8 @@ Compile the resulting `dist/ggmc-panorama.zip` as above and install its paired `
 
 | Where | Command | Action |
 | --- | --- | --- |
+| Chat | `!mapinfo`, `/mapinfo` | Show the current [Workshop ID, code and title](docs/configuration.md#current-map-details) privately. |
+| Client console | `css_mapinfo` | Show the same details in your chat. |
 | Chat | `rtv`, `!rtv`, `/rtv` | Request an early map vote. |
 | Chat | `rtm`, `!rtm`, `/rtm` | Request a pool vote if enabled. The client console also accepts `css_rtm`. |
 | Chat | `nominate` or `yd` | Open the nomination menu. |

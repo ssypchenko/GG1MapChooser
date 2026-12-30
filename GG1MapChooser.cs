@@ -38,7 +38,7 @@ namespace MapChooser;
 public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 {
     public override string ModuleName => "GG1_MapChooser";
-    public override string ModuleVersion => "v2.0.0";
+    public override string ModuleVersion => "v2.1.0";
     public override string ModuleAuthor => "Sergey";
     public override string ModuleDescription => "Map chooser, voting, rtv, nominate, etc.";
     public MCCoreAPI MCCoreAPI { get; set; } = null!;
@@ -64,6 +64,11 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     public void OnConfigParsed(MCConfig config)
     {
         Config = config;
+        if (!ExtendByRounds && !string.Equals(config.VoteSettings.ExtendMapTimeOrRounds, "time", StringComparison.OrdinalIgnoreCase))
+        {
+            Logger.LogWarning("Invalid ExtendMapTimeOrRounds. Using time.");
+            config.VoteSettings.ExtendMapTimeOrRounds = "time";
+        }
         panoramaPreviews = null;
         if (Config.VoteSettings.MapsInVote < 1)
         {
@@ -184,6 +189,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     private string NoMapcycle = "[GGMC] Could not load mapcycle! Change Map will not work";
     private string? _selectedMap;
     private string? _roundEndMap;
+    private string? _pendingRtvMap;
     private List<string> _playedMaps = new List<string>();
     private List<string> _recentlyNominatedMaps = new List<string>();
     private int _extendMapCount = 0; // Number of times the current map has been extended.
@@ -271,6 +277,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 
         if (hotReload)
         {
+            LoadWorkshopMap(Server.MapName);
             mapChangedOnStart = true;
             var playerEntities = Utilities.GetPlayers().Where(p => IsValidPlayer(p));
             if (playerEntities != null && playerEntities.Any())
@@ -454,6 +461,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         ResetData("On Map Start");
 
         canVote = ReloadMapcycle();
+        LoadWorkshopMap(name);
         if (canVote)
         {
             if (MCCoreAPI != null)
@@ -541,6 +549,8 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     }
     private void OnMapEnd()
     {
+        _workshopMap = null;
+        _pendingRtvMap = null;
         CancelVoteWaits();
         Panorama.Reset();
         wASDMenu.CloseAll();
@@ -722,6 +732,16 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             roundsManager.SwapScores();
 
         roundsManager.LastBeforeHalf = false;
+        if (_pendingRtvMap is { } winnerMap)
+        {
+            _pendingRtvMap = null;
+            if (!MapIsChanging)
+            {
+                MapIsChanging = true;
+                ChangeMapInFive(winnerMap);
+            }
+            return HookResult.Continue;
+        }
         if (_runVoteRoundEnd)
         {
             Logger.LogInformation("Win/Draw Vote started at the Round End");
@@ -747,7 +767,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     }
     public HookResult EventCsWinPanelMatchHandler(EventCsWinPanelMatch @event, GameEventInfo info)
     {
-        if (canVote && Config.WinDrawSettings.ChangeMapAfterWinDraw)
+        if (canVote && !MapIsChanging && _pendingRtvMap == null && Config.WinDrawSettings.ChangeMapAfterWinDraw)
         {
             if (!string.IsNullOrEmpty(_roundEndMap))
             {
@@ -788,7 +808,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     }
     private void Handle_VoteEndTimer()
     {
-        if (!IsVoteInProgress && !MapIsChanging)
+        if (!IsVoteInProgress)
         {
             if (voteEndTimer != null)
             {
@@ -806,6 +826,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
                 voteEndTimer = null;
             }
 
+            if (MapIsChanging || _pendingRtvMap != null) return;
             if (!string.IsNullOrEmpty(_roundEndMap))
             {
                 DoMapChange(_roundEndMap, SSMC_ChangeMapTime.ChangeMapTime_Now);
@@ -844,7 +865,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 
         if (canVote)
         {
-            if (!roundsManager.MaxRoundsVoted)
+            if (!roundsManager.MaxRoundsVoted && _pendingRtvMap == null && !MapIsChanging)
             {
                 Logger.LogInformation("Time to vote because of TimeLimitTimerHandle");
                 if (Config.TimeLimitSettings.VoteNextRoundStartAfterTrigger && TimeLimitExtends < 2) // if TimeLimit Extends 2 times - just start vote
@@ -1327,7 +1348,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     //  Команда на смену выбранной карты
     private void DoMapChange(string mapChange, SSMC_ChangeMapTime changeTime = SSMC_ChangeMapTime.ChangeMapTime_Now)
     {
-        if (MapIsChanging)
+        if (MapIsChanging || _pendingRtvMap != null)
         {
             Logger.LogInformation($"DoMapChange: Map is changing already. Request to change to {mapChange} is cancelled");
             return;
@@ -1349,6 +1370,12 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             {
                 MapIsChanging = true;
                 ChangeMapInFive(mapname);
+            }
+            else if (changeTime == SSMC_ChangeMapTime.ChangeMapTime_RoundEnd)
+            {
+                _pendingRtvMap = _roundEndMap = mapname;
+                _runVoteRoundEnd = _timeLimitVoteRoundStart = _timeLimitVoteRoundEnd = false;
+                TimeLimitChangeMapTimerClear();
             }
             else if (changeTime == SSMC_ChangeMapTime.ChangeMapTime_MapEnd)
             {
@@ -1372,8 +1399,39 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             endTimer = null;
             Server.ExecuteCommand($"ds_workshop_changelevel {EmergencyMap}");
         } */
+    private bool ExtendByRounds => string.Equals(Config.VoteSettings.ExtendMapTimeOrRounds, "rounds", StringComparison.OrdinalIgnoreCase);
+
+    private bool CanAddRounds(int limit) =>
+        limit > 0 && Config.VoteSettings.ExtendMapTimeRounds > 0 &&
+        Config.VoteSettings.ExtendMapTimeRounds <= int.MaxValue - limit;
+
     private void ExtendMap()
     {
+        if (ExtendByRounds)
+        {
+            var limit = ConVar<int>.Find("mp_maxrounds");
+            if (limit == null || !CanAddRounds(limit.Value))
+            {
+                Logger.LogWarning("Cannot extend the map. Check mp_maxrounds and ExtendMapTimeRounds.");
+                return;
+            }
+            int newLimit = limit.Value + Config.VoteSettings.ExtendMapTimeRounds;
+            limit.Value = newLimit;
+            roundsManager.MaxRoundsValue = limit.Value;
+            if (roundsManager.MaxRoundsValue != newLimit)
+            {
+                Logger.LogWarning("The server did not apply the requested mp_maxrounds value of {Limit}.", newLimit);
+                return;
+            }
+            roundsManager.MaxRoundsVoted = false;
+            TimeLimitChangeMapTimerClear();
+            _extendMapCount++;
+            PrintToServerCenter("extend.win");
+            PrintToServerChat("extend.win");
+            Logger.LogInformation("Extended the map to {Limit} rounds.", newLimit);
+            return;
+        }
+
         _extendMapCount++;
 
         PrintToServerCenter("extend.win");
@@ -2207,12 +2265,12 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     private void DoAutoMapVote(CCSPlayerController caller, int timeToMapVote = 20, SSMC_ChangeMapTime changeTime = SSMC_ChangeMapTime.ChangeMapTime_Now, MenuMode menuMode = MenuMode.Wasd)
     {
         string mapNameKey;
-        if (!canVote)
+        if (!canVote || _pendingRtvMap != null || MapIsChanging)
         {
             Console.WriteLine("[GGMC] Can't vote now");
             Server.NextFrame(() =>
             {
-                Logger.LogInformation("DoAutoMapVote: Can't do Auto Map Vote - not canVote.");
+                Logger.LogInformation("DoAutoMapVote: Voting is unavailable or a map change is pending.");
             });
             IsVoteInProgress = false;
             if (voteTimer != null)
@@ -2522,6 +2580,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
 
         // Check whether the current map can still be extended.
         bool canExtendMap = Config.VoteSettings.ExtendMapInVote &&
+            (!ExtendByRounds || CanAddRounds(ConVar<int>.Find("mp_maxrounds")?.Value ?? 0)) &&
             (Config.VoteSettings.MaxExtendMapCount == 0 || _extendMapCount < Config.VoteSettings.MaxExtendMapCount);
 
         if (canExtendMap)
@@ -2753,12 +2812,13 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             return HookResult.Continue;
 
         var chatText = @event.Text.Trim();
-        if (IsChatCommand(chatText, "rtv"))
+        if (chatText.Equals("rtv", StringComparison.OrdinalIgnoreCase))
         {
             RtvCommand(player, null!);
             return HookResult.Handled;
         }
-        else if (IsChatCommand(chatText, "rtm") || IsChatCommand(chatText, "css_rtm"))
+        else if (chatText.Equals("rtm", StringComparison.OrdinalIgnoreCase) ||
+                 chatText.Equals("css_rtm", StringComparison.OrdinalIgnoreCase))
         {
             MapPoolCommand(player, null!);
             return HookResult.Handled;
@@ -2776,16 +2836,39 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
         return HookResult.Continue;
     }
 
-    private static bool IsChatCommand(string text, string command)
+    private Task<WorkshopMap>? _workshopMap;
+
+    private void LoadWorkshopMap(string name)
     {
-        if (string.IsNullOrWhiteSpace(text))
-            return false;
-        var trimmed = text.Trim();
-        if (trimmed.StartsWith("!"))
-            trimmed = trimmed.Substring(1);
-        if (trimmed.StartsWith("/"))
-            trimmed = trimmed.Substring(1);
-        return trimmed.Equals(command, StringComparison.OrdinalIgnoreCase);
+        var map = Path.GetFileName(name.Replace('\\', '/'));
+        var directory = Server.GameDirectory;
+        var ids = MapPools.Values.Append(Config.OtherSettings.LowPlayerMaps ?? new())
+            .SelectMany(pool => pool)
+            .Where(pair => pair.Key.Equals(map, StringComparison.OrdinalIgnoreCase) &&
+                pair.Value is { WS: true } && WorkshopMap.ValidId(pair.Value.MapId))
+            .Select(pair => pair.Value.MapId).Distinct().Take(2).ToArray();
+        var id = ids.Length == 1 ? ids[0] : null;
+
+        // Capture game state on the main thread. Each map owns its own result.
+        _workshopMap = Task.Run(() => WorkshopMap.Find(directory, OperatingSystem.IsWindows(), map, id));
+    }
+
+    [ConsoleCommand("css_mapinfo", "Show Workshop details for the current map")]
+    [CommandHelper(whoCanExecute: CommandUsage.CLIENT_ONLY)]
+    public void MapInfoCommand(CCSPlayerController caller, CommandInfo command)
+    {
+        if (!IsValidPlayer(caller)) return;
+        if (_workshopMap is { IsCompleted: false })
+        {
+            caller.PrintToChat("Workshop details are loading. Please try again shortly.");
+            return;
+        }
+        var data = _workshopMap is { IsCompletedSuccessfully: true } result
+            ? result.Result
+            : new WorkshopMap(WorkshopMap.Unknown, Server.MapName, WorkshopMap.Unknown);
+        caller.PrintToChat($"workshop id: {data.Id}");
+        caller.PrintToChat($"workshop code: {data.Code}");
+        caller.PrintToChat($"workshop name: {data.Title}");
     }
 
     [ConsoleCommand("timeleft", "Get the time left")]
@@ -3298,6 +3381,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     public void ReloadMapsCommand(CCSPlayerController caller, CommandInfo command)
     {
         canVote = ReloadMapcycle();
+        LoadWorkshopMap(Server.MapName);
         if (canVote)
         {
             if (MCCoreAPI != null)
@@ -3754,7 +3838,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     }
     private void VoteChangeTimerStart(SSMC_ChangeMapTime changeTime = SSMC_ChangeMapTime.ChangeMapTime_Now)
     {
-        if (Config.VoteSettings.ChangeMapAfterVote && changeTime != SSMC_ChangeMapTime.ChangeMapTime_Now)
+        if (Config.VoteSettings.ChangeMapAfterVote && changeTime == SSMC_ChangeMapTime.ChangeMapTime_MapEnd && !string.IsNullOrEmpty(_roundEndMap))
         {
             Logger.LogInformation($"Vote has been done. Start change map timer after the vote in {Config.OtherSettings.DelayBeforeChangeSeconds}");
             if (voteEndChange != null)
@@ -3768,7 +3852,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             voteEndChange = AddTimer(Config.OtherSettings.DelayBeforeChangeSeconds, () =>
             {
                 voteEndChange = null;
-                if (!string.IsNullOrEmpty(_roundEndMap) && _roundEndMap != "extend.map")
+                if (!MapIsChanging && _pendingRtvMap == null && !string.IsNullOrEmpty(_roundEndMap) && _roundEndMap != "extend.map")
                 {
                     Logger.LogInformation($"TimerVoteMap: ChangeMapInFive - {_roundEndMap}");
                     ChangeMapInFive(_roundEndMap);
@@ -3783,6 +3867,8 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     private void ResetData(string Reason, bool stopVoteTimers = false)
     {
         Logger.LogInformation($"ResetData from {Reason}");
+        _pendingRtvMap = null;
+        _runVoteRoundEnd = false;
         ResetMapVoteTimers(stopVoteTimers);
         IsVoteInProgress = false;
         IsPoolVoteInProgress = false;
@@ -3994,7 +4080,7 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
     }
     private void StartRTV()
     {
-        if (canRtv)
+        if (canRtv && _pendingRtvMap == null && !MapIsChanging)
         {
             if (IsVoteInProgress || IsPoolVoteInProgress)
             {
@@ -4013,7 +4099,10 @@ public class MapChooser : BasePlugin, IPluginConfig<MCConfig>
             CleanRTVArrays();
             Logger.LogInformation("Starting RTV vote");
             MakeRTVTimer(Config.RTVSettings.IntervalBetweenRTV);
-            DoAutoMapVote(null!, Config.VoteSettings.VotingTime, SSMC_ChangeMapTime.ChangeMapTime_Now, GetVoteMenuMode());
+            var when = Config.RTVSettings.MapChangeAfterRoundEnd
+                ? SSMC_ChangeMapTime.ChangeMapTime_RoundEnd
+                : SSMC_ChangeMapTime.ChangeMapTime_Now;
+            DoAutoMapVote(null!, Config.VoteSettings.VotingTime, when, GetVoteMenuMode());
         }
         else
         {
@@ -5006,7 +5095,13 @@ public class VoteSettings
     [JsonPropertyName("ExtendMapInVote")]
     public bool ExtendMapInVote { get; set; } = false;
 
-    /* time to Extend Map */
+    [JsonPropertyName("ExtendMapTimeOrRounds")]
+    public string ExtendMapTimeOrRounds { get; set; } = "time";
+
+    [JsonPropertyName("ExtendMapTimeRounds")]
+    public int ExtendMapTimeRounds { get; set; } = 12;
+
+    /* Minutes added in time mode. */
     [JsonPropertyName("ExtendMapTimeMinutes")]
     public int ExtendMapTimeMinutes { get; set; } = 10;
 
@@ -5030,6 +5125,9 @@ public class RTVSettings
 {
     [JsonPropertyName("AllowRTV")]
     public bool AllowRTV { get; set; } = true;
+
+    [JsonPropertyName("MapChangeAfterRoundEnd")]
+    public bool MapChangeAfterRoundEnd { get; set; } = false;
 
     /* Time (in seconds) before first RTV can be held. */
     [JsonPropertyName("RTVDelayFromStart")]

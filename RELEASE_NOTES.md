@@ -1,30 +1,23 @@
-# GG1MapChooser v2.0.0 — Panorama menus and map previews
+# GG1MapChooser v2.1.0 — Round-end RTV, extra rounds and Workshop details
 
-Players can now vote on up to five map cards with a countdown, optional thumbnails and live vote totals. Panorama is optional. The server package works on its own with WASD and chat menus.
+## Changes since 2.0.0
 
-## What’s new since 1.8.1
-
-- Choose Panorama separately for next-map votes (including RTV), nominations, pool votes and the admin menu. Use the keyboard, mouse or both.
-- Keep the ballot visible after voting with `EndMapVoteKeepPanorama`. Players can use `revote` before the deadline. **No Vote** and **Extend Map** have their own buttons.
-- If a player is using another interactive menu managed by GG1MapChooser, the map ballot waits for it to close. The original deadline still applies. Late selections and callbacks from previous ballots are ignored.
-- Prepare map previews from local pictures or Workshop images. The plugin reads `GG1MapPreviews.json` beside `GGMCmaps.json` in `csgo/cfg/`. Missing pictures use the addon’s default image.
-- Plugin authors can use the new `ggmc:panorama` capability for menus, submenus and HUD panels. The existing map and WASD capabilities remain available.
-- The server ZIP now includes a starter configuration, timed and round-based examples, a two-pool map list and a full settings reference. All five language files include the native yes/no vote prompt.
+- **Finish the round after RTV.** Set `RTVSettings.MapChangeAfterRoundEnd` to `true` to start the usual five-second changeover at the first round end after the result. The vote opens as soon as players reach the threshold. The default is `false`. If an extension wins, it takes effect immediately.
+- **Extend a map by rounds.** Enable `VoteSettings.ExtendMapInVote` and set `ExtendMapTimeOrRounds` to `"rounds"`. A winning extension adds `ExtendMapTimeRounds` (default 12) to `mp_maxrounds`. The option is hidden when rounds are unlimited. The default `"time"` mode still uses `ExtendMapTimeMinutes`. Both modes respect `MaxExtendMapCount`.
+- **Check the current Workshop map.** Type `!mapinfo` or `/mapinfo` in chat, or `css_mapinfo` in the client console. Only the caller sees the ID, code and title. The plugin reads local `publish_data.txt` files at map load and caches the result. It can also find maps loaded by name from a collection. Missing or ambiguous details appear as `unavailable`.
+- **Fixed duplicate RTV and RTM messages.** CounterStrikeSharp handles prefixed commands such as `!rtv` and `/rtm` once. Plain `rtv` and `rtm` still work in chat.
 
 ## Downloads
 
 | File | Use |
 | --- | --- |
-| **GG1MapChooser.2.0.0.zip** | Install this on the server. Includes GG1MapChooser, the matching shared ggmcAPI, Newtonsoft.Json 13.0.4, five languages, configuration examples and documentation. |
-| **GG1MapChooser.Panorama.2.0.0.zip** | Optional source files for your own CS2 Workshop addon. Includes two layouts, their styles and a generic placeholder. You compile and distribute the addon yourself. |
+| **GG1MapChooser.2.1.0.zip** | Server plugin, shared ggmcAPI, Newtonsoft.Json 13.0.4, five language files, examples and documentation. |
+| **GG1MapChooser.Panorama.2.1.0.zip** | Optional source files for your own Workshop addon. The layouts, styles and placeholder are unchanged from 2.0.0. |
 
 Built for **.NET 10** against **CounterStrikeSharp.API 1.0.381**.
 
-## Upgrading from 1.8.1
+## Upgrading from 2.0.0
 
-1. Stop the server and back up the plugin, shared libraries, configuration and map list.
-2. Update the plugin, language files and shared `ggmcAPI` together. Keep one copy of `ggmcAPI.dll` in `csgo/addons/counterstrikesharp/shared/ggmcAPI/`. Check any shared Newtonsoft.Json installation before replacing it.
-3. Keep your existing `GGMCmaps.json`, `GG1MapChooser.json` and `NextMapMessage.json`. Existing WASD and chat settings remain valid. The native yes/no option is now called `YesNoCS2NativeVote`. The old `YesNoVotePanorama` key still works when the new key is absent.
-4. Restart and test a vote with `ggmc_mapvote_start 30` in the server console. Enable Panorama only after both the server and joining clients load your compiled addon.
+Stop the server, back up the plugin and settings, then replace the `plugins/GG1MapChooser/` directory from the server ZIP. Keep your existing configuration, map list and shared libraries. Your Panorama addon needs no rebuild. Restart and check that the plugin reports `v2.1.0`.
 
-For a first installation, follow **README.md** in the server ZIP. The starter profile leaves scheduled voting and automatic empty-server changes off. Choose a timed or round-based profile when you are ready.
+All new settings are optional. See **README.md** in the server ZIP for configuration examples, first installation and upgrades from 1.8.1.

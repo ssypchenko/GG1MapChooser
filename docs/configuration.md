@@ -21,8 +21,10 @@ For nomination, map vote and pool vote menus, choose `wasd`, `chat`, `both` (WAS
 | `EndMapVoteKeepPanorama` | `false` | Keep the Panorama ballot visible after selection. It closes manually or three seconds after voting ends. Use `revote` to change the selection before the deadline. |
 | `PanoramaSFUIString` | `"#SFUI_Vote_None"` | Legacy field. The native vote currently uses the fixed CS2 label `#SFUI_vote_changelevel`. Leave this field unchanged. |
 | `VotingTime` | `25` | Seconds to cast a vote. |
-| `ExtendMapInVote` | `false` | Offer an extension. Use this on servers with a positive `mp_timelimit`. |
-| `ExtendMapTimeMinutes` | `10` | Minutes added when an extension wins. |
+| `ExtendMapInVote` | `false` | Offer an extension in the selected mode. |
+| `ExtendMapTimeOrRounds` | `"time"` | Use `"time"` to extend a positive `mp_timelimit` or `"rounds"` to extend `mp_maxrounds`. Each mode leaves the other limit unchanged. |
+| `ExtendMapTimeRounds` | `12` | Rounds added to the current limit. The rounds option is hidden if the limit or increment is zero or negative. |
+| `ExtendMapTimeMinutes` | `10` | Minutes added in time mode. |
 | `MaxExtendMapCount` | `0` | Maximum extensions on one map. Zero allows unlimited extensions. |
 | `ChangeMapAfterVote` | `false` | Change after a normally deferred vote, using the configured delay. Leave false for round-based voting and when another plugin handles the change. |
 | `SpectatorsCanVote` | `true` | Allow spectators to take part in map ballots. |
@@ -33,6 +35,7 @@ For nomination, map vote and pool vote menus, choose `wasd`, `chat`, `both` (WAS
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `AllowRTV` | `true` | Allow players to request an early map change. |
+| `MapChangeAfterRoundEnd` | `false` | Start the five-second changeover at the first round end after the RTV result. Voting still starts at the threshold. This overrides `ChangeMapAfterVote` for RTV only. An extension takes effect immediately. |
 | `RTVDelayFromStart` | `90` | Seconds before requests open after match start. Use 0 for immediate requests. |
 | `IntervalBetweenRTV` | `120` | Cooldown in seconds after an RTV starts. |
 | `NoRTVafterRoundsPlayed` | `0` | Block requests once the number of completed rounds exceeds this value. Zero disables the restriction. |
@@ -136,3 +139,11 @@ Copy the two fields below into the existing `OtherSettings` section. Use more ma
 ```
 
 At four real players or fewer, map votes, RTV and automatic random changes use this list. At five, the active regular pool applies again. The small list never appears as a choice in pool votes.
+
+## Current map details
+
+At map start, plugin hot reload or `reloadmaps`, GG1MapChooser reads local Workshop metadata in the background. It uses the server's `game/bin/<platform>/steamapps/workshop/content/730/<id>/publish_data.txt`, where `<platform>` is `linuxsteamrt64` on Linux or `win64` on Windows. The server account needs read access. No Steam request, API key or additional storage is required.
+
+A unique numeric `mapid` for the Workshop map across the configured pools selects the directory directly. Otherwise the plugin matches the current map name against `source_folder` in installed addons. This also covers maps launched by name from a collection. Keep IDs accurate. If several addons share a code, set the correct ID explicitly.
+
+`!mapinfo` reads the cached result for the caller only. It shows the directory ID, `source_folder` and `title`. Missing or ambiguous details appear as `unavailable`, with the server map name as the fallback code. If the scan is still running, try again shortly.
